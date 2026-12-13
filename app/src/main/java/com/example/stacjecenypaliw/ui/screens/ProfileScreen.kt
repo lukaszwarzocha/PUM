@@ -1,6 +1,7 @@
 package com.example.stacjecenypaliw.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,9 +14,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -32,6 +37,7 @@ import com.example.stacjecenypaliw.data.ThemeMode
 fun ProfileScreen(
     settings: AppSettings,
     session: Session,
+    accountsEnabled: Boolean,
     onThemeSelected: (ThemeMode) -> Unit,
     onOpenSettings: () -> Unit,
     onSignOut: () -> Unit,
@@ -48,7 +54,10 @@ fun ProfileScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("Profil", style = MaterialTheme.typography.headlineMedium)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Profil", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, "Ustawienia") }
+        }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -75,7 +84,7 @@ fun ProfileScreen(
         }
 
         Text("Motyw aplikacji", style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
             ThemeMode.values().forEach { mode ->
                 FilterChip(
                     selected = settings.themeMode == mode,
@@ -85,7 +94,7 @@ fun ProfileScreen(
             }
         }
 
-        Card(modifier = Modifier.fillMaxWidth()) {
+        if (accountsEnabled) Card(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -93,9 +102,9 @@ fun ProfileScreen(
                 Text("Moje wpisy", style = MaterialTheme.typography.titleSmall)
                 Text(
                     if (isGuest) {
-                        "Zaloguj się, żeby dodawać ceny i oceny. Historia pojawi się w etapie 3."
+                        "Historia wpisów jest dostępna po zalogowaniu."
                     } else {
-                        "Historia Twoich wpisów pojawi się w etapie 3."
+                        "Nie masz jeszcze żadnych wpisów."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -103,14 +112,6 @@ fun ProfileScreen(
             }
         }
 
-        OutlinedButton(
-            onClick = onOpenSettings,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-        ) {
-            Text("Ustawienia")
-        }
         if (isGuest) {
             Button(
                 onClick = onSignIn,
@@ -118,7 +119,7 @@ fun ProfileScreen(
                     .fillMaxWidth()
                     .height(48.dp)
             ) {
-                Text("Zaloguj się")
+                Text(if (accountsEnabled) "Zaloguj się" else "Wróć do ekranu startowego")
             }
         } else {
             OutlinedButton(

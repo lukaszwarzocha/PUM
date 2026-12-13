@@ -11,3 +11,8 @@
 *.aab
 /app/build/
 google-services.json
+
+.kotlin/
+
+.firebase/
+*-debug.log*

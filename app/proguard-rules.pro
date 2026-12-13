@@ -1,1 +1,1 @@
-# Reguly ProGuard/R8 dla wersji release. Na razie bez dodatkowych regul.
+# Reguły ProGuard i R8 dla wersji release.

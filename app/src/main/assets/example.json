@@ -1,0 +1,46 @@
+{
+  "w304699836": {
+    "prices": {"PB95":638,"PB98":686,"ON":652,"LPG":309},
+    "author": "Marek_K", "updatedAt": "2026-12-06T07:40:00Z", "confirmations": 3,
+    "ratings": {
+      "service": 4.5, "cleanliness": 4.0, "queues": 3.5, "count": 112,
+      "comments": [
+        {"author":"Ania_W","stars":5,"text":"Miła obsługa, czysta toaleta, rano prawie bez kolejki."},
+        {"author":"Tomek92","stars":3,"text":"Cena zgodna z aplikacją, ale po 17:00 długa kolejka do kasy."}
+      ]
+    }
+  },
+  "n2961772213": {
+    "prices": {"PB95":629,"PB98":685,"ON":649,"LPG":305},
+    "author": "Ania_W", "updatedAt": "2026-12-06T09:05:00Z", "confirmations": 2,
+    "ratings": {"service":4.3,"cleanliness":4.8,"queues":4.1,"count":26}
+  },
+  "w659166237": {
+    "prices": {"PB95":645,"PB98":696,"ON":659,"LPG":312},
+    "author": "Tomek92", "updatedAt": "2026-12-05T16:30:00Z", "confirmations": 5
+  },
+  "w347970038": {
+    "prices": {"PB95":659,"ON":663,"LPG":311},
+    "author": "Ola_14", "updatedAt": "2026-12-06T10:22:00Z", "confirmations": 1
+  },
+  "w203776647": {
+    "prices": {"PB95":652,"PB98":699,"ON":669,"LPG":302},
+    "author": "Ola_14", "updatedAt": "2026-12-05T17:10:00Z", "confirmations": 0
+  },
+  "w354089505": {
+    "prices": {"PB95":637,"PB98":699,"ON":656},
+    "author": "Piotr", "updatedAt": "2026-12-06T08:03:00Z", "confirmations": 2
+  },
+  "n2961601980": {
+    "prices": {"PB95":641,"PB98":694,"ON":655,"LPG":313},
+    "author": "Piotr", "updatedAt": "2026-12-05T15:40:00Z", "confirmations": 1
+  },
+  "n342267642": {
+    "prices": {"PB95":648,"PB98":699,"ON":661,"LPG":319},
+    "author": "Jan", "updatedAt": "2026-12-06T09:00:00Z", "confirmations": 0
+  },
+  "n247286406": {
+    "prices": {"PB95":651,"PB98":706,"ON":671,"LPG":315},
+    "author": "Kasia", "updatedAt": "2026-12-05T16:15:00Z", "confirmations": 4
+  }
+}

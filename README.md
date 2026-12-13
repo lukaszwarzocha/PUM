@@ -2,7 +2,51 @@
 
 ## Opis projektu
 
-Społecznościowa aplikacja mobilna na system Android (Kotlin, Android Studio), w której kierowcy codziennie aktualizują ceny paliw na stacjach w całej Polsce. Mapa pokazuje stacje wraz z cenami paliw (benzyna, diesel, LPG), dzięki czemu łatwo znaleźć najtańszą stację w okolicy. Dodatkowo aplikacja oferuje moduły pomocnicze: statystyki tankowań (spalanie, koszty) oraz przypomnienia o przeglądzie technicznym i ubezpieczeniu.
+Projekt na Androida napisany w Kotlinie z użyciem Jetpack Compose i Material Design 3.
+Aplikacja pomaga porównać ceny paliw na stacjach w Polsce. Na mapie i liście można znaleźć
+stację po nazwie, adresie lub mieście, wybrać paliwo i posortować wyniki według ceny lub odległości.
+Karta stacji prowadzi do szczegółów i nawigacji zewnętrznej.
+
+### Uruchomienie
+
+Otwórz folder główny w Android Studio. Użyj JDK 17, Android SDK 34 oraz urządzenia lub
+emulatora z Androidem 8.0 (API 26) lub nowszym. W repozytorium jest Gradle Wrapper 8.7.
+
+```powershell
+.\gradlew.bat testDebugUnitTest assembleDebug
+```
+
+Na Linuxie i macOS użyj `./gradlew testDebugUnitTest assembleDebug`. APK jest w
+`app/build/outputs/apk/debug/`. Dostępne są mapa, profil oraz ustawienia paliw i wyglądu.
+Pozostałe pozycje dolnego paska są nieaktywne.
+
+- Bez konfiguracji Firebase wybierz **Przeglądaj mapę bez konta**. Widoczne w tym trybie ceny,
+  potwierdzenia, komentarze i oceny na dziewięciu stacjach są przykładowe. Mapa startuje w Rzeszowie.
+- [Konfiguracja Firebase i lokalnych emulatorów](FIREBASE.md) włącza rejestrację, logowanie
+  oraz reset hasła. Aplikacja odczytuje wtedy dane stacji z Firestore i pomija przykładowe ceny.
+- Ustawienia pod ikoną koła zębatego określają dostępne filtry. Na mapie dotknij nazwy paliwa,
+  aby wybrać cenę na znacznikach i kryterium sortowania listy. Punkt bez liczby oznacza brak ceny.
+- Lokalizacja jest opcjonalna. Po dotknięciu ikony pinezki lub wybraniu odległości aplikacja pobiera
+  jedną pozycję i liczy odległości w linii prostej. Współrzędne użytkownika pozostają w pamięci aplikacji.
+- Katalog stacji jest częścią aplikacji. Firestore przechowuje odczytane dane w pamięci podręcznej.
+  Podkład mapy wymaga dostępu do sieci dla nieodwiedzanych obszarów. Lista działa również offline.
+
+### Dane i licencja
+
+Dane stacji i podkład mapy © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+Katalog [stations.tsv](app/src/main/assets/stations.tsv) jest udostępniony na licencji
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Źródłem jest publiczny
+[Overpass API](https://overpass-api.de/) z 13.12.2026 r. Wybrano obiekty `amenity=fuel` w Polsce,
+pomijając m.in. obiekty oznaczone jako prywatne, wyłączone z użytku lub w budowie.
+Katalog zawiera 8 681 punktów. Może zawierać nieaktualne lub niepełne dane.
+
+Pola TSV w kolejności to identyfikator OSM z prefiksem n/w/r, szerokość, długość, nazwa,
+miejscowość, ulica z numerem, znacznik przybliżenia i paliwa oznaczone jako niedostępne.
+Gdy brakuje miejscowości, opis „okolice” wskazuje miejscowość najbliższego obiektu ze znanym
+adresem w promieniu ok. 8 km. W pozostałych przypadkach podano współrzędne.
+Dane demonstracyjne z [example.json](app/src/main/assets/example.json) są fikcyjne.
+
+## Założenia projektu
 
 Grupa docelowa: kierowcy samochodów osobowych.
 
@@ -18,12 +62,6 @@ Problem: ceny paliw na stacjach potrafią różnić się o kilkadziesiąt groszy
 
 ## Wymagania niefunkcjonalne
 
-1. **Aktualność i wiarygodność danych** - każda cena jest pokazywana z datą dodania i liczbą potwierdzeń, a ograniczenie do jednego wpisu dziennie na użytkownika ogranicza nadużycia.
+1. **Aktualność i wiarygodność danych** - każda cena jest pokazywana z datą dodania i liczbą potwierdzeń, a ograniczenie do jednego wpisu dziennie na użytkownika i stację ogranicza nadużycia.
 2. **Wydajność i działanie przy słabym internecie** - aplikacja dąży do szybkiego uruchamiania i płynnego działania mapy, a dane stacji są przechowywane w lokalnej pamięci podręcznej, więc podstawowe funkcje działają także przy ograniczonej łączności.
 3. **Użyteczność i bezpieczeństwo** - interfejs w pełni oparty na Material Design 3.
-
-## Plan realizacji
-
-1. **Podstawa i konto** - projekt, motyw Material Design 3, nawigacja, logowanie i rejestracja, ustawienia (moje paliwo, motyw).
-2. **Mapa i stacje** - Firebase, mapa, lista stacji, filtr paliw, szczegóły stacji, lokalna pamięć podręczna.
-1. **Aktualność i wiarygodność danych** - każda cena jest pokazywana z datą dodania i liczbą potwierdzeń, a ograniczenie do jednego wpisu dziennie na użytkownika i stację ogranicza nadużycia.

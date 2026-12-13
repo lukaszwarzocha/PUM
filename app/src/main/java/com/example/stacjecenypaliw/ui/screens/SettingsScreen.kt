@@ -20,6 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +36,7 @@ fun SettingsScreen(
     onToggleFuel: (Fuel) -> Unit,
     onShowAllFuels: (Boolean) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
+    onSignOut: (() -> Unit)?,
     onBack: () -> Unit
 ) {
     val dynamicSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -61,17 +63,18 @@ fun SettingsScreen(
         )
         Spacer(Modifier.height(8.dp))
         Fuel.values().forEach { fuel ->
+            val canToggle = !settings.showAllFuels && (settings.fuels.size > 1 || fuel !in settings.fuels)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = !settings.showAllFuels) { onToggleFuel(fuel) }
+                    .clickable(enabled = canToggle) { onToggleFuel(fuel) }
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
                     checked = fuel in settings.fuels,
                     onCheckedChange = null,
-                    enabled = !settings.showAllFuels
+                    enabled = canToggle
                 )
                 Spacer(Modifier.width(16.dp))
                 Text(fuel.label, style = MaterialTheme.typography.bodyLarge)
@@ -99,17 +102,18 @@ fun SettingsScreen(
             enabled = dynamicSupported
         )
         Text(
-            "Motyw jasny, ciemny lub systemowy zmienisz w zakładce Profil.",
+            "Motyw ${settings.themeMode.label.lowercase()} • zmień w Profilu",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp)
         )
-        Text(
-            "Powiadomienia pojawią się w etapie 4.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 16.dp, bottom = 24.dp)
-        )
+        if (onSignOut != null) {
+            Spacer(Modifier.height(24.dp))
+            OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Text("Wyloguj się", color = MaterialTheme.colorScheme.error)
+            }
+        }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
