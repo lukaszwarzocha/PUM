@@ -1,10 +1,12 @@
 # Konta i dane stacji
 
+Przed uruchomieniem zainstaluj funkcje według URUCHOMIENIE.md. Wszystkie zapisy przechodzą przez funkcję community.
+
 ## Własny projekt Firebase
 
 1. W [konsoli Firebase](https://console.firebase.google.com/) zarejestruj aplikację Android z identyfikatorem `com.example.stacjecenypaliw`. Pobierz plik `google-services.json` i umieść go w `app/`, obok `app/build.gradle.kts`. Plik jest wykluczony z Git.
 2. W sekcji **Authentication → Sign-in method** włącz **Email/Password**. Nazwa podawana przy rejestracji jest zapisywana jako `displayName`. Hasło obsługuje Firebase Auth.
-3. Utwórz domyślną bazę **Cloud Firestore** w trybie produkcyjnym. W zakładce **Rules** wstaw zawartość [firestore.rules](firestore.rules) i opublikuj reguły w przeznaczonym do tego projektu środowisku. Reguły zezwalają na publiczny odczyt dokumentów `stations`, blokują zapis przez aplikację i nie udostępniają innych kolekcji. W istniejącej bazie uwzględnij wcześniej używane reguły.
+3. Utwórz domyślną bazę **Cloud Firestore** w trybie produkcyjnym. W zakładce **Rules** wstaw zawartość [firestore.rules](firestore.rules) i opublikuj reguły w przeznaczonym do tego projektu środowisku. Reguły zezwalają na publiczny odczyt dokumentów `stations`, blokują zapis przez aplikację i pozwalają zalogowanej osobie czytać własną historię. Zdjęcie aktualnego cennika jest publiczne. W istniejącej bazie uwzględnij wcześniej używane reguły.
 4. Zsynchronizuj Gradle i ponownie uruchom aplikację. W pustej bazie zobaczysz katalog bez cen. Możesz dodać dokument z poziomu konsoli. Aktualizacje kolekcji są odbierane na bieżąco.
 
 ### Format dokumentów
@@ -34,7 +36,8 @@ z Node.js i Javą. Polecenia wykonaj w folderze projektu. Poniższe przykłady d
 W pierwszym terminalu uruchom emulatory i zostaw je włączone.
 
 ```powershell
-npx firebase-tools@14.22.0 emulators:start --only "auth,firestore" --project demo-pum
+npm.cmd --prefix functions ci
+npx.cmd firebase-tools@14.22.0 emulators:start --only "auth,firestore,functions" --project demo-pum
 ```
 
 W drugim terminalu dodaj lokalne dane testowe i zainstaluj aplikację na uruchomionym emulatorze Androida.
@@ -46,7 +49,7 @@ node tools/seed-emulator.mjs
 
 Otwórz aplikację na emulatorze. Użyj fikcyjnych danych do rejestracji.
 Skrypt zapisuje dziewięć przykładów wyłącznie w lokalnym emulatorze Firestore.
-Aplikacja łączy się z komputerem przez `10.0.2.2`, na portach 9099 i 8080.
+Aplikacja łączy się z komputerem przez `10.0.2.2`, na portach 9099, 8080 i 5001.
 Link do resetowania hasła pojawia się w terminalu emulatora Auth.
 Przełącznik jest dostępny wyłącznie w kompilacji debug. Zwykłe `installDebug` przywraca
 wariant z własnym Firebase lub trybem gościa zależnie od obecności pliku konfiguracyjnego.

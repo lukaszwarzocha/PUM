@@ -115,7 +115,7 @@ private fun Directions(station: Station) {
 @Composable
 fun StationDetailsScreen(
     station: Station?, source: Source, fuel: Fuel, origin: Coordinates?,
-    onBack: () -> Unit, onShowOnMap: (Station) -> Unit
+    onBack: () -> Unit, community: @Composable (Station) -> Unit, onShowOnMap: (Station) -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -173,6 +173,7 @@ fun StationDetailsScreen(
                     }
                 }
             }
+            community(station)
             val ratings = station.ratings
             if (ratings == null) {
                 Text("Brak ocen użytkowników", style = MaterialTheme.typography.titleMedium)

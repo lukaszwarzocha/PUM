@@ -13,10 +13,13 @@ class FirebaseBackend private constructor(app: FirebaseApp) {
     val auth = FirebaseAuth.getInstance(app)
     val database = FirebaseFirestore.getInstance(app)
 
+    val community = com.google.firebase.functions.FirebaseFunctions.getInstance(app)
+
     init {
         if (BuildConfig.FIREBASE_EMULATORS) {
             auth.useEmulator("10.0.2.2", 9099)
             database.useEmulator("10.0.2.2", 8080)
+            community.useEmulator("10.0.2.2", 5001)
         }
         auth.setLanguageCode("pl")
     }

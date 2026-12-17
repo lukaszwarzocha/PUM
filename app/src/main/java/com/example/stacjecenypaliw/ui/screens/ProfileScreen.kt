@@ -38,6 +38,7 @@ fun ProfileScreen(
     settings: AppSettings,
     session: Session,
     accountsEnabled: Boolean,
+    activityContent: @Composable () -> Unit,
     onThemeSelected: (ThemeMode) -> Unit,
     onOpenSettings: () -> Unit,
     onSignOut: () -> Unit,
@@ -94,23 +95,7 @@ fun ProfileScreen(
             }
         }
 
-        if (accountsEnabled) Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text("Moje wpisy", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    if (isGuest) {
-                        "Historia wpisów jest dostępna po zalogowaniu."
-                    } else {
-                        "Nie masz jeszcze żadnych wpisów."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        if (accountsEnabled && !isGuest) activityContent()
 
         if (isGuest) {
             Button(

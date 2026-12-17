@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -8,6 +10,12 @@ if (file("google-services.json").isFile) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+val mapProperties = Properties().apply {
+    val source = rootProject.file("local.properties")
+    if (source.isFile) source.inputStream().use { load(it) }
+}
+val mapsKey = mapProperties.getProperty("MAPS_API_KEY", "").trim()
+
 android {
     namespace = "com.example.stacjecenypaliw"
     compileSdk = 34
@@ -16,8 +24,10 @@ android {
         applicationId = "com.example.stacjecenypaliw"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
+        manifestPlaceholders["mapsKey"] = mapsKey
+        buildConfigField("boolean", "GOOGLE_MAP", mapsKey.isNotEmpty().toString())
         buildConfigField("boolean", "FIREBASE_EMULATORS", "false")
     }
 
@@ -53,6 +63,8 @@ dependencies {
     implementation(libs.firebase.firestore)
     implementation(libs.coroutines.tasks)
     implementation(libs.osmdroid)
+    implementation(libs.google.maps)
+    implementation(libs.firebase.functions)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

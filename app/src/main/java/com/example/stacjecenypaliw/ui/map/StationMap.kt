@@ -16,6 +16,8 @@ import com.example.stacjecenypaliw.Camera
 import com.example.stacjecenypaliw.Filters
 import com.example.stacjecenypaliw.data.*
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
@@ -39,6 +41,10 @@ fun StationMap(
     onSelect: (Station?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (com.example.stacjecenypaliw.BuildConfig.GOOGLE_MAP) {
+        GoogleStationMap(rows,filters,selected,initial,focus,onFocused,onCamera,onSelect,modifier)
+        return
+    }
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val select by rememberUpdatedState(onSelect)
@@ -47,11 +53,11 @@ fun StationMap(
     val map = remember(context) {
         val baseDir = File(context.cacheDir, "osm")
         Configuration.getInstance().apply {
-            userAgentValue = "StacjeCenyPaliw/0.2 (https://github.com/lukaszwarzocha/PUM)"
+            userAgentValue = "StacjeCenyPaliw/0.3 (https://github.com/lukaszwarzocha/PUM)"
             osmdroidBasePath = baseDir
             osmdroidTileCache = File(baseDir, "tiles").apply { mkdirs() }
         }
-        MapView(context).apply {
+        CityMapView(context).apply {
             setDestroyMode(false)
             setTileSource(TileSourceFactory.MAPNIK)
             setTilesScaledToDpi(true)
@@ -68,6 +74,12 @@ fun StationMap(
         }
     }
 
+    LaunchedEffect(map) {
+        map.plan = withContext(Dispatchers.IO) {
+            context.assets.open("rzeszow.webp").use { BitmapFactory.decodeStream(it) }
+        }
+        map.invalidate()
+    }
     DisposableEffect(map, owner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -101,11 +113,23 @@ fun StationMap(
             Pin(station, station.point.geo(), station.price(filters.fuel)?.priceLabel(), station.id == selected)
         }.sortedBy { if (it.selected) 0 else if (it.label != null) 1 else 2 }
     }
+    val daylight = remember {
+        ColorMatrixColorFilter(ColorMatrix().apply {
+            setSaturation(0.65f)
+            postConcat(ColorMatrix(floatArrayOf(
+                .91f,0f,0f,0f,19f,
+                0f,.93f,0f,0f,17f,
+                0f,0f,.95f,0f,16f,
+                0f,0f,0f,1f,0f
+            )))
+        })
+    }
     AndroidView(factory = { map }, modifier = modifier, update = {
+        it.dark = scheme.surface.luminance() < 0.5f
         it.overlayManager.tilesOverlay.apply {
-            loadingBackgroundColor = Color.rgb(230, 238, 234)
-            loadingLineColor = Color.rgb(219, 230, 224)
-            setColorFilter(if (scheme.surface.luminance() < 0.5f) TilesOverlay.INVERT_COLORS else null)
+            loadingBackgroundColor = Color.TRANSPARENT
+            loadingLineColor = Color.TRANSPARENT
+            setColorFilter(if (scheme.surface.luminance() < 0.5f) TilesOverlay.INVERT_COLORS else daylight)
         }
         overlay.pins = pins
         overlay.position = filters.origin?.geo()

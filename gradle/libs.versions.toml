@@ -4,6 +4,7 @@ kotlin = "2.0.20"
 firebaseBom = "33.7.0"
 googleServices = "4.4.2"
 osmdroid = "6.1.20"
+maps = "19.0.0"
 coroutines = "1.8.1"
 coreKtx = "1.13.1"
 lifecycle = "2.8.5"
@@ -17,6 +18,8 @@ junit = "4.13.2"
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-auth = { module = "com.google.firebase:firebase-auth" }
 firebase-firestore = { module = "com.google.firebase:firebase-firestore" }
+firebase-functions = { module = "com.google.firebase:firebase-functions" }
+google-maps = { module = "com.google.android.gms:play-services-maps", version.ref = "maps" }
 osmdroid = { module = "org.osmdroid:osmdroid-android", version.ref = "osmdroid" }
 coroutines-tasks = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }

@@ -1,10 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // W katalogu są wyłącznie publiczne dane stacji.
-    match /stations/{stationId} {
+    match /stations/{id} {
       allow read: if true;
-      allow write: if false;
+      match /photos/board { allow get: if true; }
+    }
+    match /profiles/{uid}/activity/{entry} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      match /files/board {
+        allow get: if request.auth != null && request.auth.uid == uid;
+      }
     }
   }
 }

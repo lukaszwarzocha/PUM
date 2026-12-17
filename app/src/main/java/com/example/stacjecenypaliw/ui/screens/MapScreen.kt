@@ -96,7 +96,7 @@ fun MapScreen(
                     )
                     val uri = LocalUriHandler.current
                     Text(
-                        "© OpenStreetMap contributors",
+                        if (com.example.stacjecenypaliw.BuildConfig.GOOGLE_MAP) "Stacje © OpenStreetMap" else "© OpenStreetMap contributors",
                         modifier = Modifier.align(Alignment.BottomEnd)
                             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
                             .clickable { uri.openUri("https://www.openstreetmap.org/copyright") }

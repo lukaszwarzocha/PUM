@@ -1,5 +1,7 @@
 # Stacje i Ceny Paliw
 
+[Konfiguracja mapy i funkcji społecznościowych](URUCHOMIENIE.md)
+
 ## Opis projektu
 
 Projekt na Androida napisany w Kotlinie z użyciem Jetpack Compose i Material Design 3.
@@ -18,7 +20,7 @@ emulatora z Androidem 8.0 (API 26) lub nowszym. W repozytorium jest Gradle Wrapp
 
 Na Linuxie i macOS użyj `./gradlew testDebugUnitTest assembleDebug`. APK jest w
 `app/build/outputs/apk/debug/`. Dostępne są mapa, profil oraz ustawienia paliw i wyglądu.
-Pozostałe pozycje dolnego paska są nieaktywne.
+Po zalogowaniu możesz zgłaszać ceny, wystawiać oceny i weryfikować wpisy. Statystyki i terminy pozostają wyłączone.
 
 - Bez konfiguracji Firebase wybierz **Przeglądaj mapę bez konta**. Widoczne w tym trybie ceny,
   potwierdzenia, komentarze i oceny na dziewięciu stacjach są przykładowe. Mapa startuje w Rzeszowie.
@@ -29,7 +31,8 @@ Pozostałe pozycje dolnego paska są nieaktywne.
 - Lokalizacja jest opcjonalna. Po dotknięciu ikony pinezki lub wybraniu odległości aplikacja pobiera
   jedną pozycję i liczy odległości w linii prostej. Współrzędne użytkownika pozostają w pamięci aplikacji.
 - Katalog stacji jest częścią aplikacji. Firestore przechowuje odczytane dane w pamięci podręcznej.
-  Podkład mapy wymaga dostępu do sieci dla nieodwiedzanych obszarów. Lista działa również offline.
+  Bez klucza Google uproszczony plan Rzeszowa i okolic jest dostępny od razu. Po pobraniu kafli widać dokładną mapę. Poza tym obszarem nowe kafle wymagają sieci.
+  Plan `rzeszow.webp` powstał z danych © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) na licencji ODbL 1.0, z [wyciągu Geofabrik](https://download.geofabrik.de/europe/poland/podkarpackie.html) z 16.12.2026. Pokazuje wybrane drogi, wody, zieleń i miejscowości. Lista działa również offline.
 
 ### Dane i licencja
 

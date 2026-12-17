@@ -34,7 +34,7 @@ private data class TabItem(val route: String?, val label: String, val icon: Imag
 
 private val tabs = listOf(
     TabItem(Routes.MAP, "Mapa", Icons.Default.Place),
-    TabItem(null, "Dodaj cenę", Icons.Default.AddCircle),
+    TabItem("choose", "Dodaj cenę", Icons.Default.AddCircle),
     TabItem(null, "Statystyki", Icons.AutoMirrored.Filled.List),
     TabItem(null, "Terminy", Icons.Default.Notifications),
     TabItem(Routes.PROFILE, "Profil", Icons.Default.Person)
@@ -87,6 +87,9 @@ private fun MainNav(
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
+    fun form(id: String, kind: String = "price") {
+        if (session.loggedIn) nav.navigate("entry/" + kind + "/" + android.net.Uri.encode(id))
+    }
     fun signOut() {
         stations.reset()
         vm.signOut()
@@ -99,7 +102,7 @@ private fun MainNav(
                         val destination = tab.route
                         NavigationBarItem(
                             selected = route == destination,
-                            enabled = destination != null,
+                            enabled = destination != null && (destination != "choose" || session.loggedIn),
                             onClick = {
                                 if (destination != null && destination != route) {
                                     nav.navigate(destination) {
@@ -121,6 +124,35 @@ private fun MainNav(
             nav, Routes.MAP,
             Modifier.padding(padding).consumeWindowInsets(padding)
         ) {
+            composable("choose") {
+                if (session.loggedIn) ChooseStation(stations, { nav.popBackStack() }) { form(it) }
+            }
+            composable("entry/{kind}/{id}") { entry ->
+                val data by stations.catalog.collectAsStateWithLifecycle()
+                val id = entry.arguments?.getString("id")
+                val station = data.stations.find { it.id == id }
+                val uid = session.userId
+                if (station != null && uid != null) {
+                    EntryForm(station,uid,entry.arguments?.getString("kind") == "review",
+                        back = { nav.popBackStack() },
+                        done = {
+                            if (nav.currentBackStackEntry == entry) {
+                                nav.popBackStack()
+                                if (nav.currentDestination?.route == "choose") {
+                                    nav.popBackStack(Routes.MAP,false)
+                                    stations.setQuery("")
+                                    stations.showList(false)
+                                    stations.select(station)
+                                    nav.navigate("station/"+android.net.Uri.encode(station.id))
+                                }
+                            }
+                        })
+                } else if (data.source == com.example.stacjecenypaliw.data.Source.LOADING) {
+                    LinearProgressIndicator()
+                } else {
+                    TextButton(onClick={nav.popBackStack()}) { Text("Brak stacji • Wróć") }
+                }
+            }
             composable(Routes.MAP) {
                 MapScreen(
                     vm = stations, fuels = settings.visibleFuels,
@@ -138,16 +170,26 @@ private fun MainNav(
                 StationDetailsScreen(
                     station, data.source, filters.fuel, filters.origin,
                     onBack = { nav.popBackStack() },
+                    community = { current ->
+                        CommunityInfo(current,session.loggedIn,{form(current.id)},
+                            {form(current.id,"review")},::signOut)
+                    },
                     onShowOnMap = { point ->
                         stations.select(point)
                         stations.showList(false)
-                        nav.popBackStack()
+                        nav.popBackStack(Routes.MAP,false)
                     }
                 )
             }
             composable(Routes.PROFILE) {
                 ProfileScreen(
-                    settings, session, vm.accountsEnabled, vm::setThemeMode,
+                    settings, session, vm.accountsEnabled,
+                    activityContent = {
+                        session.userId?.let { uid ->
+                            MyActivity(uid,stations,{nav.navigate("station/"+android.net.Uri.encode(it))},{form(it)})
+                        }
+                    },
+                    onThemeSelected = vm::setThemeMode,
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                     onSignOut = ::signOut, onSignIn = ::signOut
                 )
