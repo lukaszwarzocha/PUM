@@ -48,7 +48,8 @@ class FirebaseBackend private constructor(app: FirebaseApp) {
                 val options = FirebaseOptions.Builder()
                     .setProjectId("demo-pum")
                     .setApplicationId("1:123456789:android:0123456789abcdef")
-                    .setApiKey("demo-pum-local-only")
+                    // Firebase Functions sprawdza format również w emulatorze. To fikcyjna wartość testowa.
+                    .setApiKey("A-demo-pum-local-only".padEnd(39, '0'))
                     .build()
                 FirebaseApp.initializeApp(context, options, "demo-pum")
             } else FirebaseApp.initializeApp(context) ?: return null
