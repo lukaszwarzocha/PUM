@@ -21,9 +21,11 @@ data class AppSettings(
 data class Session(
     val userId: String? = null,
     val guest: Boolean = false,
+    val demo: Boolean = false,
     val username: String = "",
     val email: String = ""
 ) {
+    val driverId get() = if (demo) "local" else userId?.let { "account_$it" }
     val loggedIn: Boolean get() = userId != null
-    val authenticated: Boolean get() = loggedIn || guest
+    val authenticated: Boolean get() = loggedIn || guest || demo
 }
