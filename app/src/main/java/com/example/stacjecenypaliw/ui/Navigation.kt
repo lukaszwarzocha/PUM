@@ -1,5 +1,11 @@
 package com.example.stacjecenypaliw.ui
 
+import android.os.Build
+import android.content.pm.PackageManager
+import android.Manifest.permission.POST_NOTIFICATIONS
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -9,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -30,13 +37,13 @@ private object Routes {
     const val SETTINGS = "settings"
 }
 
-private data class TabItem(val route: String?, val label: String, val icon: ImageVector)
+private data class TabItem(val route: String, val label: String, val icon: ImageVector)
 
 private val tabs = listOf(
     TabItem(Routes.MAP, "Mapa", Icons.Default.Place),
     TabItem("choose", "Dodaj cenę", Icons.Default.AddCircle),
-    TabItem(null, "Statystyki", Icons.AutoMirrored.Filled.List),
-    TabItem(null, "Terminy", Icons.Default.Notifications),
+    TabItem("stats", "Statystyki", Icons.AutoMirrored.Filled.List),
+    TabItem("dates", "Terminy", Icons.Default.Notifications),
     TabItem(Routes.PROFILE, "Profil", Icons.Default.Person)
 )
 
@@ -49,7 +56,7 @@ fun StacjeApp(vm: AppViewModel = viewModel()) {
     StacjeTheme(preferences.themeMode, preferences.dynamicColor) {
         Surface(Modifier.fillMaxSize()) {
             // Nowa sesja ma własny stos nawigacji, także po wylogowaniu.
-            key(current.authenticated, current.userId) {
+            key(current.authenticated, current.driverId) {
                 if (current.authenticated) MainNav(vm, preferences, current) else LoginNav(vm)
             }
         }
@@ -64,7 +71,7 @@ private fun LoginNav(vm: AppViewModel) {
         composable(Routes.LOGIN) {
             LoginScreen(
                 state = auth, enabled = vm.accountsEnabled, onLogin = vm::signIn,
-                onReset = vm::resetPassword, onGuest = vm::continueAsGuest,
+                onReset = vm::resetPassword, onGuest = vm::continueAsGuest, onDemo = vm::demo,
                 onRegister = { vm.clearMessage(); nav.navigate(Routes.REGISTER) }
             )
         }
@@ -87,6 +94,19 @@ private fun MainNav(
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
+    val currentGarage by vm.garage.collectAsStateWithLifecycle()
+    val garage = currentGarage?.takeIf { it.first == session.driverId }?.second
+    val context = LocalContext.current
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        if (allowed) vm.checkAlerts()
+    }
+    fun requestAlerts() {
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            permission.launch(POST_NOTIFICATIONS)
+    }
+    fun back() { nav.popBackStack() }
+    if (garage?.cheaper == true && session.loggedIn) NearbyAlerts(stations)
+
     fun form(id: String, kind: String = "price") {
         if (session.loggedIn) nav.navigate("entry/" + kind + "/" + android.net.Uri.encode(id))
     }
@@ -102,9 +122,13 @@ private fun MainNav(
                         val destination = tab.route
                         NavigationBarItem(
                             selected = route == destination,
-                            enabled = destination != null && (destination != "choose" || session.loggedIn),
+                            enabled = when (destination) {
+                                "choose" -> session.loggedIn
+                                "stats", "dates" -> garage != null
+                                else -> true
+                            },
                             onClick = {
-                                if (destination != null && destination != route) {
+                                if (destination != route) {
                                     nav.navigate(destination) {
                                         popUpTo(Routes.MAP) { saveState = true }
                                         launchSingleTop = true
@@ -124,6 +148,46 @@ private fun MainNav(
             nav, Routes.MAP,
             Modifier.padding(padding).consumeWindowInsets(padding)
         ) {
+            composable("stats") {
+                garage?.let { data ->
+                    StatisticsScreen(data, session.userId, vm::chooseCar,
+                        add = { nav.navigate("car") }, fill = { nav.navigate("fill") })
+                }
+            }
+            composable("car") {
+                CarForm(::back) { car ->
+                    vm.chooseCar(car)
+                    back()
+                }
+            }
+            composable("fill") {
+                garage?.let { data ->
+                    data.car?.let { car ->
+                        FillForm(car, data, session.userId, ::back) { fill ->
+                            vm.updateDriver { it.copy(fills = it.fills + fill) }
+                            back()
+                        }
+                    }
+                }
+            }
+            composable("dates") {
+                garage?.let { data ->
+                    DeadlinesScreen(data.deadlines, edit = { nav.navigate("deadline/$it") }, remove = { item ->
+                        vm.updateDriver { d -> d.copy(deadlines = d.deadlines.filterNot { it.id == item.id }) }
+                        context.getSystemService(android.app.NotificationManager::class.java).cancel(item.id, 1)
+                    })
+                }
+            }
+            composable("deadline/{id}") { entry ->
+                garage?.let { data ->
+                    val old = data.deadlines.find { it.id == entry.arguments?.getString("id") }
+                    DeadlineForm(old, ::back) { item ->
+                        vm.updateDriver { it.save(item) }
+                        requestAlerts()
+                        back()
+                    }
+                }
+            }
             composable("choose") {
                 if (session.loggedIn) ChooseStation(stations, { nav.popBackStack() }) { form(it) }
             }
@@ -156,6 +220,7 @@ private fun MainNav(
             composable(Routes.MAP) {
                 MapScreen(
                     vm = stations, fuels = settings.visibleFuels,
+                    onPrice = if (session.loggedIn) { id -> form(id) } else null,
                     onSettings = { nav.navigate(Routes.SETTINGS) },
                     onDetails = { id -> nav.navigate("station/${android.net.Uri.encode(id)}") }
                 )
@@ -197,7 +262,23 @@ private fun MainNav(
             composable(Routes.SETTINGS) {
                 SettingsScreen(
                     settings, vm::toggleFuel, vm::setShowAllFuels, vm::setDynamicColor,
-                    onSignOut = if (session.loggedIn) ::signOut else null,
+                    alerts = {
+                        if (garage != null && session.loggedIn) {
+                            HorizontalDivider(Modifier.padding(vertical = 16.dp))
+                            Text("Powiadomienia", style = MaterialTheme.typography.titleSmall)
+                            SwitchRow("Niższa cena w pobliżu", "Do 5 km od pozycji GPS na mapie, gdy korzystasz z aplikacji.",
+                                garage.cheaper, { enabled ->
+                                    if (enabled) requestAlerts()
+                                    vm.updateDriver { it.copy(cheaper = enabled) }
+                                })
+                            SwitchRow("Przypomnienie o dodaniu ceny", "Raz dziennie po 17.00", garage.daily, { enabled ->
+                                if (enabled) requestAlerts()
+                                vm.updateDriver { it.copy(daily = enabled) }
+                            })
+                            if (garage.cheaper || garage.daily) NotificationStatus()
+                        }
+                    },
+                    onSignOut = if (!session.guest) ::signOut else null,
                     onBack = { nav.popBackStack() }
                 )
             }

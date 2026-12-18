@@ -33,10 +33,24 @@ import com.example.stacjecenypaliw.data.*
 import com.example.stacjecenypaliw.ui.map.StationMap
 
 @Composable
+internal fun rememberLocate(vm: StationsViewModel): () -> Unit {
+    val keyboard = LocalFocusManager.current
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        grants -> if (grants.values.any { it }) vm.locate() else vm.denied()
+    }
+    return {
+        vm.clearMessage()
+        keyboard.clearFocus()
+        permission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+    }
+}
+
+@Composable
 fun MapScreen(
     vm: StationsViewModel,
     fuels: List<Fuel>,
     onSettings: () -> Unit,
+    onPrice: ((String) -> Unit)?,
     onDetails: (String) -> Unit
 ) {
     val data by vm.catalog.collectAsStateWithLifecycle()
@@ -49,13 +63,7 @@ fun MapScreen(
     val message by vm.message.collectAsStateWithLifecycle()
     val keyboard = LocalFocusManager.current
     val snacks = remember { SnackbarHostState() }
-    val permission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants -> if (grants.values.any { it }) vm.locate() else vm.denied() }
-    fun locate() {
-        keyboard.clearFocus()
-        permission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
-    }
+    val locate = rememberLocate(vm)
     fun showMap(station: Station?) {
         keyboard.clearFocus()
         vm.select(station)
@@ -114,6 +122,7 @@ fun MapScreen(
                     StationCard(
                         selectedRow, results.filters.fuel, fuels, compact,
                         onClose = { vm.select(null) },
+                        onPrice = onPrice,
                         onDetails = { onDetails(selectedRow.station.id) }
                     )
                 }
@@ -154,7 +163,7 @@ fun MapScreen(
                 FilledTonalIconButton(onClick = onSettings) {
                     Icon(Icons.Default.Settings, "Wybierz paliwa")
                 }
-                FilledIconButton(onClick = ::locate, enabled = !locating) {
+                FilledIconButton(onClick = locate, enabled = !locating) {
                     if (locating) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     else Icon(Icons.Default.Place, "Moja lokalizacja")
                 }
@@ -246,5 +255,28 @@ internal fun SourceLabel(source: Source, onRetry: (() -> Unit)? = null) {
                 TextButton(onClick = onRetry) { Text("Ponów") }
             }
         }
+    }
+}
+
+@Composable
+internal fun NearbyAlerts(vm: StationsViewModel) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val filters by vm.filters.collectAsStateWithLifecycle()
+    val origin = filters.origin ?: return
+    val fuel = filters.fuel
+    val catalog by vm.catalog.collectAsStateWithLifecycle()
+    var best by remember(origin, fuel) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(origin, fuel, catalog) {
+        if (catalog.source !in listOf(Source.SERVER, Source.EMULATOR)) return@LaunchedEffect
+        val station = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            catalog.stations.asSequence().filter { it.price(fuel) != null && origin.distanceKm(it.point) <= 5 }
+                .minByOrNull { it.price(fuel)!! }
+        }
+        val value = station?.price(fuel)
+        if (value != null && best?.let { value < it } == true) {
+            notifyDriver(context, "nearby", "Taniej w pobliżu • ${fuel.label}",
+                "${station.name} • ${value.priceLabel()} zł/l • ${station.address}")
+        }
+        best = value
     }
 }

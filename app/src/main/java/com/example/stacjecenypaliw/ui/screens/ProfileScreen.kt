@@ -44,7 +44,7 @@ fun ProfileScreen(
     onSignOut: () -> Unit,
     onSignIn: () -> Unit
 ) {
-    val isGuest = !session.loggedIn
+    val isGuest = session.guest
     val name = if (isGuest) "Gość" else session.username.ifBlank { "Użytkownik" }
     val initials = if (isGuest) "?" else name.take(2).uppercase()
 
@@ -77,7 +77,7 @@ fun ProfileScreen(
             Column(modifier = Modifier.padding(start = 16.dp)) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (isGuest) "Przeglądasz bez konta" else session.email,
+                    if (isGuest) "Przeglądasz bez konta" else if (session.demo) "Profil testowy • dane lokalne" else session.email,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

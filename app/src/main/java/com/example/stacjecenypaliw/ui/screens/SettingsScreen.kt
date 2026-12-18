@@ -36,6 +36,7 @@ fun SettingsScreen(
     onToggleFuel: (Fuel) -> Unit,
     onShowAllFuels: (Boolean) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
+    alerts: @Composable () -> Unit,
     onSignOut: (() -> Unit)?,
     onBack: () -> Unit
 ) {
@@ -107,6 +108,7 @@ fun SettingsScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp)
         )
+        alerts()
         if (onSignOut != null) {
             Spacer(Modifier.height(24.dp))
             OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().height(48.dp)) {
@@ -128,7 +130,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun SwitchRow(
+internal fun SwitchRow(
     title: String,
     subtitle: String,
     checked: Boolean,

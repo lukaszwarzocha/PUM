@@ -64,7 +64,7 @@ internal fun PriceInfo(station: Station) {
 @Composable
 internal fun StationCard(
     row: StationResult, fuel: Fuel, fuels: List<Fuel>, compact: Boolean,
-    onClose: () -> Unit, onDetails: () -> Unit
+    onClose: () -> Unit, onPrice: ((String) -> Unit)?, onDetails: () -> Unit
 ) {
     val station = row.station
     Surface(
@@ -90,7 +90,10 @@ internal fun StationCard(
                 PriceInfo(station)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onDetails, modifier = Modifier.weight(1f)) { Text("Szczegóły stacji") }
-                    Directions(station)
+                    if (onPrice == null) Directions(station)
+                    else OutlinedButton(onClick = { onPrice(station.id) }, modifier = Modifier.weight(1f)) {
+                        Text("Zaktualizuj cenę")
+                    }
                     IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Zamknij kartę") }
                 }
             }

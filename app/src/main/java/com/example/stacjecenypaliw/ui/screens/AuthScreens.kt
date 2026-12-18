@@ -55,6 +55,7 @@ fun LoginScreen(
     onLogin: (String, String) -> Unit,
     onReset: (String) -> Unit,
     onGuest: () -> Unit,
+    onDemo: () -> Unit,
     onRegister: () -> Unit
 ) {
     var email by rememberSaveable { mutableStateOf("") }
@@ -133,6 +134,13 @@ fun LoginScreen(
             Spacer(Modifier.height(24.dp))
             Button(onClick = onGuest, modifier = Modifier.fillMaxWidth().height(50.dp)) {
                 Text("Przeglądaj mapę bez konta")
+            }
+            if (com.example.stacjecenypaliw.BuildConfig.DEBUG) {
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(onClick = onDemo, modifier = Modifier.fillMaxWidth()) {
+                    Text("Profil testowy kierowcy")
+                }
+                Text("Auta i terminy zapisują się tylko na tym urządzeniu.", style = MaterialTheme.typography.bodySmall)
             }
             return@Column
         }

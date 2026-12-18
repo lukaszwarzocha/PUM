@@ -1,7 +1,7 @@
 package com.example.stacjecenypaliw.data
 
 import java.time.Instant
-import java.time.ZoneId
+
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.*
@@ -61,8 +61,9 @@ fun String.normalized(): String = lowercase(Locale.ROOT).map { char ->
 
 private val polish = Locale.forLanguageTag("pl-PL")
 private val dateFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm", polish)
-    .withZone(ZoneId.of("Europe/Warsaw"))
-fun PriceReport.dateLabel(): String = dateFormat.format(time)
+    .withZone(warsaw)
+fun Instant.dateLabel(): String = dateFormat.format(this)
+fun PriceReport.dateLabel(): String = time.dateLabel()
 fun Int.priceLabel(): String = "${this / 100},${(this % 100).toString().padStart(2, '0')}"
 fun Double.decimal(): String = String.format(polish, "%.1f", this)
 fun Double.distanceLabel(): String = if (this < 1) "${(this * 1000).roundToInt()} m" else "${decimal()} km"
@@ -78,10 +79,7 @@ fun searchStations(
     sort: Sort,
     origin: Coordinates?
 ): List<StationResult> {
-    val words = query.normalized().split(' ').filter(String::isNotEmpty)
-    val rows = stations.asSequence().filter { station ->
-        fuel !in station.unavailable && words.all { it in station.searchKey }
-    }.map { StationResult(it, origin?.distanceKm(it.point)) }
+    val rows = matchingStations(stations, query, origin).filter { fuel !in it.station.unavailable }
     val byPrice = compareBy<StationResult> { it.station.price(fuel) ?: Int.MAX_VALUE }
     val byDistance = compareBy<StationResult> { it.distance ?: Double.MAX_VALUE }
     val ordering = if (sort == Sort.DISTANCE && origin != null) {
@@ -99,4 +97,11 @@ fun parseStation(line: String): Station? {
         parts[0], parts[3], parts[4], parts[5], Coordinates(lat, lon), parts[6] == "1",
         Fuel.entries.filter { it.name in parts[7].split(',') }.toSet()
     )
+}
+
+
+fun matchingStations(stations: List<Station>, query: String, origin: Coordinates?): Sequence<StationResult> {
+    val words = query.normalized().split(' ').filter(String::isNotEmpty)
+    return stations.asSequence().filter { station -> words.all { it in station.searchKey } }
+        .map { StationResult(it, origin?.distanceKm(it.point)) }
 }
