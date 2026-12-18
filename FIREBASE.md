@@ -1,6 +1,6 @@
 # Konta i dane stacji
 
-Przed uruchomieniem zainstaluj funkcje według URUCHOMIENIE.md. Wszystkie zapisy przechodzą przez funkcję community.
+Rejestrację obsługuje Firebase Authentication. Wpisy społecznościowe zapisuje funkcja `community`. Statystyki i terminy pozostają na urządzeniu.
 
 ## Własny projekt Firebase
 
@@ -8,6 +8,18 @@ Przed uruchomieniem zainstaluj funkcje według URUCHOMIENIE.md. Wszystkie zapisy
 2. W sekcji **Authentication → Sign-in method** włącz **Email/Password**. Nazwa podawana przy rejestracji jest zapisywana jako `displayName`. Hasło obsługuje Firebase Auth.
 3. Utwórz domyślną bazę **Cloud Firestore** w trybie produkcyjnym. W zakładce **Rules** wstaw zawartość [firestore.rules](firestore.rules) i opublikuj reguły w przeznaczonym do tego projektu środowisku. Reguły zezwalają na publiczny odczyt dokumentów `stations`, blokują zapis przez aplikację i pozwalają zalogowanej osobie czytać własną historię. Zdjęcie aktualnego cennika jest publiczne. W istniejącej bazie uwzględnij wcześniej używane reguły.
 4. Zsynchronizuj Gradle i ponownie uruchom aplikację. W pustej bazie zobaczysz katalog bez cen. Możesz dodać dokument z poziomu konsoli. Aktualizacje kolekcji są odbierane na bieżąco.
+
+### Wdrożenie funkcji
+
+Użyj Node.js 22. Backend używa funkcji callable community w us-central1. Wdrożenie Firebase Functions wymaga planu Blaze. Sprawdź koszty, reguły i projekt docelowy. Nie zastępuj reguł innych aplikacji we wspólnej bazie. Kod administracyjny funkcji wykonuje zapis, a klient może czytać wyłącznie publiczne dane i własną historię.
+
+    npm.cmd --prefix functions ci
+    npm.cmd --prefix functions test
+    npx.cmd firebase-tools@14.22.0 login
+    npx.cmd firebase-tools@14.22.0 deploy --only "firestore:rules,functions:community" --project TWOJE_ID
+    .\gradlew.bat clean testDebugUnitTest assembleDebug lintDebug
+
+Wynik znajdziesz w app/build/outputs/apk/debug/app-debug.apk. Po zmianie z emulatorów na chmurę usuń właściwość firebaseEmulators. Nie wysyłaj kluczy kont serwisowych do aplikacji ani do Git.
 
 ### Format dokumentów
 
@@ -37,6 +49,7 @@ W pierwszym terminalu uruchom emulatory i zostaw je włączone.
 
 ```powershell
 npm.cmd --prefix functions ci
+npm.cmd --prefix functions test
 npx.cmd firebase-tools@14.22.0 emulators:start --only "auth,firestore,functions" --project demo-pum
 ```
 
