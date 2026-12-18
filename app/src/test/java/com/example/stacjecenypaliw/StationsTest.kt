@@ -91,7 +91,7 @@ class StationsTest {
     }
 
     @Test fun katalogBezDuplikatowUszkodzonychWierszyIPustychNazw() {
-        val lines = File("src/main/assets/stations.tsv").readLines()
+        val lines = File("../functions/catalog/stations.tsv").readLines()
         val stations = lines.map { requireNotNull(parseStation(it)) }
         assertEquals(lines.size, stations.distinctBy { it.id }.size)
         assertTrue(stations.all { it.name.isNotBlank() && it.point.lat in 48.9..54.95 && it.point.lon in 14.0..24.3 })

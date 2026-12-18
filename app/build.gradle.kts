@@ -19,13 +19,14 @@ val mapsKey = mapProperties.getProperty("MAPS_API_KEY", "").trim()
 android {
     namespace = "com.example.stacjecenypaliw"
     compileSdk = 34
+    sourceSets["main"].assets.srcDir(rootProject.file("functions/catalog"))
 
     defaultConfig {
         applicationId = "com.example.stacjecenypaliw"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
         manifestPlaceholders["mapsKey"] = mapsKey
         buildConfigField("boolean", "GOOGLE_MAP", mapsKey.isNotEmpty().toString())
         buildConfigField("boolean", "FIREBASE_EMULATORS", "false")
@@ -35,13 +36,6 @@ android {
         debug {
             val useEmulators = providers.gradleProperty("firebaseEmulators").orNull == "true"
             buildConfigField("boolean", "FIREBASE_EMULATORS", useEmulators.toString())
-        }
-        release {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
         }
     }
     compileOptions {
@@ -60,6 +54,7 @@ android {
 dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
+    implementation(libs.gson)
     implementation(libs.firebase.firestore)
     implementation(libs.coroutines.tasks)
     implementation(libs.osmdroid)
@@ -72,13 +67,10 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.icons)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
-
-    debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
 }

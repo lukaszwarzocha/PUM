@@ -53,7 +53,7 @@ fun StationMap(
     val map = remember(context) {
         val baseDir = File(context.cacheDir, "osm")
         Configuration.getInstance().apply {
-            userAgentValue = "StacjeCenyPaliw/0.3 (https://github.com/lukaszwarzocha/PUM)"
+            userAgentValue = "StacjeCenyPaliw/0.4 (https://github.com/lukaszwarzocha/PUM)"
             osmdroidBasePath = baseDir
             osmdroidTileCache = File(baseDir, "tiles").apply { mkdirs() }
         }

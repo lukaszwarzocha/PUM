@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 
 const assets = new URL("../app/src/main/assets/", import.meta.url);
 const examples = JSON.parse(await readFile(new URL("example.json", assets), "utf8"));
-const lines = (await readFile(new URL("stations.tsv", assets), "utf8")).trim().split("\n");
+const lines = (await readFile(new URL("../functions/catalog/stations.tsv", import.meta.url), "utf8")).trim().split("\n");
 const url = "http://127.0.0.1:8080/v1/projects/demo-pum/databases/(default)/documents/stations";
 
 function field(value) {
