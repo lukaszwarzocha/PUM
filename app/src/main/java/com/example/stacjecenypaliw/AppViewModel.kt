@@ -36,7 +36,42 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private val drivers = DriverStore(application)
+    private val driverId = session.filterNotNull().map { it.driverId }.distinctUntilChanged()
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val garage = driverId.flatMapLatest { id ->
+        if (id == null) flowOf(null) else drivers.observe(id).map { id to it }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun checkAlerts() { viewModelScope.launch { drivers.check() } }
+
+    fun demo() {
+        if (BuildConfig.DEBUG && !accountsEnabled) _session.value = Session(demo = true, username = "Kierowca")
+    }
+
+    fun updateDriver(change: (Garage) -> Garage) {
+        val id = session.value?.driverId ?: return
+        viewModelScope.launch {
+            drivers.change(id, change)
+        }
+    }
+
+    fun chooseCar(car: Car) {
+        updateDriver { data ->
+            val cars = if (data.cars.any { it.id == car.id }) data.cars else data.cars + car
+            data.copy(cars = cars, selected = car.id)
+        }
+        viewModelScope.launch { repo.chooseFuels(car.fuels) }
+    }
+
     init {
+        viewModelScope.launch {
+            driverId.collect { id ->
+                drivers.activate(id)
+                if (id != null) drivers.check()
+            }
+        }
+
         viewModelScope.launch {
             val guest = try { repo.restoreGuest() } catch (_: IOException) { false }
             _session.value = backend?.currentSession() ?: Session(guest = guest)
