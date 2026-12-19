@@ -2,6 +2,19 @@
 
 Rejestrację obsługuje Firebase Authentication. Wpisy społecznościowe zapisuje funkcja `community`. Statystyki i terminy pozostają na urządzeniu.
 
+## Lokalne testy z Firebase
+
+[Instrukcja uruchomienia](URUCHOMIENIE.md) opisuje start emulatorów, połączenie telefonu przez Wi-Fi, przykładowe dane oraz sprawdzenie zapisu ceny. Do testów w projekcie `demo-pum` wystarczą lokalne usługi na komputerze.
+
+| Usługa | Port | Zastosowanie |
+|---|---|---|
+| Authentication | 9099 | Rejestracja i logowanie. Link resetowania hasła pojawia się w terminalu emulatora. |
+| Firestore | 8080 | Odczyt cen i aktywności użytkownika. |
+| Functions | 5001 | Obsługa zgłoszeń przez funkcję `community`. |
+| Emulator UI | 4000 | [Panel testowy na komputerze](http://127.0.0.1:4000/). |
+
+Wariant debug z opcją `-PfirebaseWifi=true` ma końcówkę identyfikatora `.wifi` i korzysta z adresu `127.0.0.1` przez ADB. Opcja `-PfirebaseEmulators=true` służy do testów na wirtualnym telefonie z adresem komputera `10.0.2.2`. Lokalna aplikacja wysyła żądanie zgodne z protokołem callable do `demo-pum/us-central1/community` z tokenem użytkownika. W chmurze korzysta z SDK Functions.
+
 ## Własny projekt Firebase
 
 1. W [konsoli Firebase](https://console.firebase.google.com/) zarejestruj aplikację Android z identyfikatorem `com.example.stacjecenypaliw`. Pobierz plik `google-services.json` i umieść go w `app/`, obok `app/build.gradle.kts`. Plik jest wykluczony z Git.
@@ -40,32 +53,7 @@ Dla stacji spoza katalogu dodaj pola `name` (string), `lat`, `lon` (number) oraz
 `city` i `street` (string). Nie umieszczaj adresów e-mail ani prywatnych danych w publicznych
 dokumentach. Przy braku sieci aplikacja korzysta z lokalnego katalogu i kopii odczytów Firestore.
 
-## Lokalne testy bez projektu w chmurze
-
-Wymagany jest emulator Android Studio oraz działający [Firebase Emulator Suite](https://firebase.google.com/docs/emulator-suite/install_and_configure)
-z Node.js i Javą. Polecenia wykonaj w folderze projektu. Poniższe przykłady dotyczą PowerShell.
-
-W pierwszym terminalu uruchom emulatory i zostaw je włączone.
-
-```powershell
-npm.cmd --prefix functions ci
-npm.cmd --prefix functions test
-npx.cmd firebase-tools@14.22.0 emulators:start --only "auth,firestore,functions" --project demo-pum
-```
-
-W drugim terminalu dodaj lokalne dane testowe i zainstaluj aplikację na uruchomionym emulatorze Androida.
-
-```powershell
-node tools/seed-emulator.mjs
-.\gradlew.bat -PfirebaseEmulators=true installDebug
-```
-
-Otwórz aplikację na emulatorze. Użyj fikcyjnych danych do rejestracji.
-Skrypt zapisuje dziewięć przykładów wyłącznie w lokalnym emulatorze Firestore.
-Aplikacja łączy się z komputerem przez `10.0.2.2`, na portach 9099, 8080 i 5001.
-Link do resetowania hasła pojawia się w terminalu emulatora Auth.
-Przełącznik jest dostępny wyłącznie w kompilacji debug. Zwykłe `installDebug` przywraca
-wariant z własnym Firebase lub trybem gościa zależnie od obecności pliku konfiguracyjnego.
+## Dokumentacja Firebase
 
 [Instrukcja Firebase dla Androida](https://firebase.google.com/docs/android/setup)
 · [Logowanie e-mailem](https://firebase.google.com/docs/auth/android/password-auth)

@@ -4,7 +4,9 @@ Aplikacja dla kierowców na Androida 8.0 lub nowszego. Pozwala wyszukać stację
 
 ## Uruchomienie
 
-Otwórz w Android Studio katalog zawierający `settings.gradle.kts` i `gradlew.bat`. Użyj JDK 17 i Android SDK 34. W terminalu PowerShell możesz wykonać
+Zacznij od [instrukcji uruchomienia](URUCHOMIENIE.md). Znajdziesz tam szybki start na telefonie po Wi-Fi, przygotowanie lokalnego Firebase, zachowanie danych między uruchomieniami i test zapisu ceny.
+
+Do kompilacji użyj JDK 21 i Android SDK 34. W PowerShell uruchom poniższe polecenie w folderze z plikiem `settings.gradle.kts`.
 
 ```powershell
 .\gradlew.bat testDebugUnitTest assembleDebug lintDebug
@@ -18,7 +20,7 @@ Na Linuxie i macOS użyj `./gradlew`. Wynik to `app/build/outputs/apk/debug/app-
 | Profil testowy kierowcy | Dodatkowo własne auta, tankowania, wykres i terminy. Dostępny w debug bez Firebase. Nie tworzy konta w chmurze. |
 | Konto Firebase | Wszystkie moduły, zgłoszenia i oceny, zdjęcia cenników, weryfikacja wpisów, prywatna historia oraz alerty cenowe. |
 
-Jeżeli aplikacja pamięta tryb gościa, wybierz **Profil → Wróć do ekranu startowego**. Wersja lokalna zawiera dziewięć przykładowych cenników w Rzeszowie. Konfigurację kont i testy na emulatorach opisuje [FIREBASE.md](FIREBASE.md).
+Jeżeli aplikacja pamięta tryb gościa, wybierz **Profil → Wróć do ekranu startowego**. Wersja lokalna zawiera dziewięć przykładowych cenników w Rzeszowie. Konfigurację własnego projektu w chmurze opisuje [FIREBASE.md](FIREBASE.md).
 
 ## Statystyki i terminy
 
@@ -38,7 +40,7 @@ Na koncie Firebase w ustawieniach można włączyć przypomnienie o zgłoszeniu 
 
 ## Mapa
 
-Bez klucza Google dostępne są mapy OpenStreetMap oraz wbudowany plan Rzeszowa. Poza tym obszarem pobranie nowych kafli wymaga internetu. Wyszukiwanie stacji działa również offline. Pozycja GPS jest opcjonalna. Odległość jest liczona w linii prostej.
+Bez klucza Google aplikacja korzysta z OpenStreetMap. Gdy brakuje kafli, wyświetla lokalny plan Rzeszowa lub uproszczoną mapę Polski z głównymi drogami, rzekami i nazwami miejscowości. Do pobrania nowych szczegółowych map ulic potrzebny jest internet. Przy dużym zbliżeniu na obszar bez głównych dróg należy oddalić mapę lub wybrać „Odśwież”. Wyszukiwanie stacji działa również offline. Pozycja GPS jest opcjonalna. Odległość jest liczona w linii prostej.
 
 ### Opcjonalne Google Maps
 
@@ -62,6 +64,8 @@ Katalog zawiera 8 681 punktów. Może zawierać nieaktualne lub niepełne dane.
 
 Pola TSV w kolejności to identyfikator OSM z prefiksem n/w/r, szerokość, długość, nazwa,
 miejscowość, ulica z numerem, znacznik przybliżenia i paliwa oznaczone jako niedostępne.
-Gdy brakuje miejscowości, opis „okolice” wskazuje miejscowość najbliższego obiektu ze znanym
-adresem w promieniu ok. 8 km. W pozostałych przypadkach podano współrzędne.
+Opis „Okolice miejscowości” oznacza lokalizację przybliżoną. Gdy w źródle brakowało adresu, w pierwszej kolejności użyto miejscowości z pobliskiego obiektu z adresem do ok. 8 km. Dla ostatnich 810 braków użyto najbliższej miejscowości z GeoNames. Nie zmieniono współrzędnych stacji ani ich identyfikatorów.
+
+W pliku `polska.bin` znajdują się uproszczone geometrie dróg i rzek © OpenStreetMap contributors z [wyciągu Polski Geofabrik](https://download.geofabrik.de/europe/poland.html) z 17.12.2026, udostępnione na [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Do podpisów i uzupełnienia katalogu stacji wykorzystano [GeoNames](https://www.geonames.org/), [zbiór PL](https://download.geonames.org/export/dump/PL.zip) z 18.12.2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Wybrano miejscowości, przeliczono ich położenie na Web Mercator i ustalono widoczność etykiet według liczby mieszkańców.
+
 Dane demonstracyjne z [example.json](app/src/main/assets/example.json) są fikcyjne.
