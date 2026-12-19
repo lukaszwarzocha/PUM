@@ -21,10 +21,7 @@ internal fun DriverForm(
         BackTitle(title, back)
         content()
         if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = save, modifier = Modifier.weight(1.35f)) { Text(action) }
-            OutlinedButton(onClick = back, modifier = Modifier.weight(1f)) { Text("Anuluj") }
-        }
+        ActionPair(action, save, "Anuluj", back)
     }
 }
 
@@ -39,7 +36,7 @@ internal fun Field(
 
 @Composable
 private fun FuelChoices(options: List<Fuel>, selected: List<Fuel>, click: (Fuel) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    ChoiceGroup {
         options.forEach { fuel ->
             FilterChip(fuel in selected, { click(fuel) }, { Text(fuel.label) })
         }
@@ -137,7 +134,7 @@ fun FillForm(car: Car, data: Garage, user: String?, back: () -> Unit, save: (Fil
             Field("Cena (zł/l)", price, Modifier.weight(1f), KeyboardType.Decimal) { price = it }
         }
         if (suggested != null) TextButton(onClick = { price = suggested.priceLabel() }) {
-            Text("Użyj ceny z dzisiejszego wpisu (${suggested.priceLabel()} zł/l)")
+            Text("Użyj ceny • ${suggested.priceLabel()} zł/l", maxLines = 1)
         }
         Panel {
             Text(if (paid != null && unit != null) "Wyliczono ${(paid.toDouble()/unit).decimal()} l"

@@ -88,10 +88,9 @@ fun StatisticsScreen(
             return@Column
         }
         var expanded by remember { mutableStateOf(false) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                FilledTonalButton(onClick = { expanded = true }, contentPadding = PaddingValues(horizontal = 10.dp)) {
+        Column(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth()) {
+                FilledTonalButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 10.dp)) {
                     Text(car.label, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Icon(Icons.Default.ArrowDropDown, "Wybierz auto", Modifier.size(18.dp))
                 }
@@ -105,8 +104,7 @@ fun StatisticsScreen(
                     }
                 }
             }
-            OutlinedButton(onClick = add, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("+ Auto") }
-            Button(onClick = fill, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Dodaj tankowanie") }
+            ActionPair("Dodaj tankowanie", fill, "+ Auto", add)
         }
         val vehicle = remember(garage.fills, car) { garage.fills.filter { it.car == car.id } }
         val tanks = car.fuels.distinctBy { it.tankGroup() }

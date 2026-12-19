@@ -41,7 +41,7 @@ private data class TabItem(val route: String, val label: String, val icon: Image
 
 private val tabs = listOf(
     TabItem(Routes.MAP, "Mapa", Icons.Default.Place),
-    TabItem("choose", "Dodaj cenę", Icons.Default.AddCircle),
+    TabItem("choose", "Ceny", Icons.Default.AddCircle),
     TabItem("stats", "Statystyki", Icons.AutoMirrored.Filled.List),
     TabItem("dates", "Terminy", Icons.Default.Notifications),
     TabItem(Routes.PROFILE, "Profil", Icons.Default.Person)
@@ -136,7 +136,7 @@ private fun MainNav(
                                     }
                                 }
                             },
-                            icon = { Icon(tab.icon, contentDescription = null) },
+                            icon = { Icon(tab.icon, contentDescription = if (destination == "choose") "Dodaj cenę" else null) },
                             label = { Text(tab.label, fontSize = 11.sp, maxLines = 1) }
                         )
                     }

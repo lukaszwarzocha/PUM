@@ -38,6 +38,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.example.stacjecenypaliw.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -107,7 +109,7 @@ fun LoginScreen(
         }
         Spacer(Modifier.height(12.dp))
         Text(
-            if (enabled) "Zaloguj się" else "Stacje i Ceny Paliw",
+            if (enabled) "Zaloguj się" else stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Medium
         )
@@ -133,7 +135,7 @@ fun LoginScreen(
             }
             Spacer(Modifier.height(24.dp))
             Button(onClick = onGuest, modifier = Modifier.fillMaxWidth().height(50.dp)) {
-                Text("Przeglądaj mapę bez konta")
+                Text("Przeglądaj mapę bez konta", maxLines = 1)
             }
             if (com.example.stacjecenypaliw.BuildConfig.DEBUG) {
                 Spacer(Modifier.height(12.dp))
@@ -214,17 +216,11 @@ fun LoginScreen(
                 .fillMaxWidth()
                 .height(48.dp)
         ) {
-            Text("Przeglądaj mapę bez konta")
+            Text("Przeglądaj mapę bez konta", maxLines = 1)
         }
         Spacer(Modifier.height(16.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Nie masz konta?",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            TextButton(enabled = !state.busy, onClick = onRegister) { Text("Zarejestruj się") }
-        }
+        TextButton(enabled = !state.busy, onClick = onRegister,
+            modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Zarejestruj się") }
     }
 }
 
@@ -375,7 +371,7 @@ fun RegisterScreen(
             Text(if (state.busy) "Tworzenie konta…" else "Załóż konto")
         }
         TextButton(onClick = onBack, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text("Masz już konto? Zaloguj się")
+            Text("Wróć do logowania", maxLines = 1)
         }
         Spacer(Modifier.height(12.dp))
     }
