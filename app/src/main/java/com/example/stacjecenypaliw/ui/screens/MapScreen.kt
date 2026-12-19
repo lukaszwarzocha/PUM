@@ -103,14 +103,23 @@ fun MapScreen(
                         { vm.camera = it }, vm::select, Modifier.fillMaxSize()
                     )
                     val uri = LocalUriHandler.current
-                    Text(
-                        if (com.example.stacjecenypaliw.BuildConfig.GOOGLE_MAP) "Stacje © OpenStreetMap" else "© OpenStreetMap contributors",
-                        modifier = Modifier.align(Alignment.BottomEnd)
+                    Row(
+                        Modifier.align(Alignment.BottomEnd)
                             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
-                            .clickable { uri.openUri("https://www.openstreetmap.org/copyright") }
-                            .padding(horizontal = 6.dp, vertical = 3.dp),
-                        fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface
-                    )
+                    ) {
+                        Text(
+                            if (com.example.stacjecenypaliw.BuildConfig.GOOGLE_MAP) "Stacje © OpenStreetMap" else "© OpenStreetMap contributors",
+                            modifier = Modifier.clickable { uri.openUri("https://www.openstreetmap.org/copyright") }
+                                .padding(horizontal = 5.dp, vertical = 3.dp),
+                            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            "· GeoNames",
+                            modifier = Modifier.clickable { uri.openUri("https://www.geonames.org/") }
+                                .padding(end = 5.dp, top = 3.dp, bottom = 3.dp),
+                            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                     if (rows.isEmpty() && !loading) {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
@@ -200,7 +209,7 @@ fun MapScreen(
                             }
                         }
                     }
-                    item { Text("Dane stacji © OpenStreetMap contributors • ODbL 1.0", style = MaterialTheme.typography.bodySmall) }
+                    item { Text("Dane stacji © OpenStreetMap contributors • ODbL 1.0\nMiejscowości © GeoNames • CC BY 4.0", style = MaterialTheme.typography.bodySmall) }
                 }
             }
         }

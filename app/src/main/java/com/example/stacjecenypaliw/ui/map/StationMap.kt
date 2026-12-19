@@ -25,7 +25,12 @@ import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.Projection
 import org.osmdroid.views.overlay.Overlay
-import org.osmdroid.views.overlay.TilesOverlay
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 private fun Coordinates.geo() = GeoPoint(lat, lon)
 
@@ -53,7 +58,7 @@ fun StationMap(
     val map = remember(context) {
         val baseDir = File(context.cacheDir, "osm")
         Configuration.getInstance().apply {
-            userAgentValue = "StacjeCenyPaliw/0.4 (https://github.com/lukaszwarzocha/PUM)"
+            userAgentValue = "StacjeCenyPaliw/0.5 (https://github.com/lukaszwarzocha/PUM)"
             osmdroidBasePath = baseDir
             osmdroidTileCache = File(baseDir, "tiles").apply { mkdirs() }
         }
@@ -74,6 +79,12 @@ fun StationMap(
         }
     }
 
+    LaunchedEffect(map) {
+        if (map.poland == null) {
+            map.poland = withContext(Dispatchers.IO) { PolandMap.load(context.assets) }
+            map.invalidate()
+        }
+    }
     LaunchedEffect(map) {
         map.plan = withContext(Dispatchers.IO) {
             context.assets.open("rzeszow.webp").use { BitmapFactory.decodeStream(it) }
@@ -124,21 +135,35 @@ fun StationMap(
             )))
         })
     }
-    AndroidView(factory = { map }, modifier = modifier, update = {
-        it.dark = scheme.surface.luminance() < 0.5f
-        it.overlayManager.tilesOverlay.apply {
-            loadingBackgroundColor = Color.TRANSPARENT
-            loadingLineColor = Color.TRANSPARENT
-            setColorFilter(if (scheme.surface.luminance() < 0.5f) TilesOverlay.INVERT_COLORS else daylight)
+    var offerRetry by remember(map) { mutableStateOf(false) }
+    LaunchedEffect(map.incomplete) {
+        if (map.incomplete) delay(3000)
+        offerRetry = map.incomplete
+    }
+    Box(modifier) {
+        AndroidView(factory = { map }, modifier = Modifier.fillMaxSize(), update = {
+            it.setPalette(scheme.surface.luminance() < 0.5f, daylight)
+            it.overlayManager.tilesOverlay.apply {
+                loadingBackgroundColor = Color.TRANSPARENT
+                loadingLineColor = Color.TRANSPARENT
+            }
+            overlay.pins = pins
+            overlay.position = filters.origin?.geo()
+            overlay.primary = scheme.primary.toArgb()
+            overlay.onPrimary = scheme.onPrimary.toArgb()
+            overlay.background = scheme.surface.toArgb()
+            overlay.foreground = scheme.onSurface.toArgb()
+            it.invalidate()
+        })
+        if (offerRetry) {
+            Surface(onClick = { map.invalidate() },
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 25.dp),
+                shape = MaterialTheme.shapes.large, tonalElevation = 3.dp, shadowElevation = 2.dp) {
+                Text("Plan uproszczony • Odśwież", style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp))
+            }
         }
-        overlay.pins = pins
-        overlay.position = filters.origin?.geo()
-        overlay.primary = scheme.primary.toArgb()
-        overlay.onPrimary = scheme.onPrimary.toArgb()
-        overlay.background = scheme.surface.toArgb()
-        overlay.foreground = scheme.onSurface.toArgb()
-        it.invalidate()
-    })
+    }
 }
 
 private data class Pin(val station: Station, val geo: GeoPoint, val label: String?, val selected: Boolean)

@@ -59,7 +59,9 @@ class StationsViewModel(application: Application) : AndroidViewModel(application
     fun select(station: Station?) {
         _selection.value = station?.id
         if (station != null) {
-            _focus.value = Camera(station.point, maxOf(camera.zoom, 14.0))
+            // Po przeniesieniu do innego miasta pokazujemy również okoliczne drogi.
+            val zoom = if (station.point.distanceKm(camera.center) > 15.0) 12.35 else maxOf(camera.zoom, 14.0)
+            _focus.value = Camera(station.point, zoom)
         }
     }
 
