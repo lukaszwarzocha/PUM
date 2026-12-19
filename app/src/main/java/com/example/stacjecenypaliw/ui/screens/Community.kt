@@ -37,26 +37,24 @@ private fun DocumentSnapshot.priceText() = (get("prices") as? Map<*,*>)?.entries
     ?.joinToString("  ·  ") { it.key.toString()+" "+((it.value as? Number)?.toInt()?.priceLabel() ?: "—") }.orEmpty()
 
 private suspend fun submit(backend: FirebaseBackend, payload: Map<String,Any>, done: () -> Unit): String {
-    try {
-        backend.community.getHttpsCallable("community").call(payload).await()
+    val unreachable = if (com.example.stacjecenypaliw.BuildConfig.FIREBASE_EMULATORS)
+        "Brak potwierdzenia zapisu. Sprawdź usługę Functions na porcie 5001 i połączenie z komputerem."
+    else "Brak potwierdzenia zapisu. Sprawdź połączenie i historię wpisów."
+    val error = try {
+        withTimeoutOrNull(12_000) { backend.post(payload) } ?: unreachable
     } catch (e: CancellationException) {
         throw e
     } catch (e: FirebaseFunctionsException) {
-        return if (e.code == FirebaseFunctionsException.Code.FAILED_PRECONDITION) e.message ?: "Sprawdź dane."
-        else "Nie udało się zapisać. Sprawdź połączenie i konfigurację funkcji Firebase."
+        when (e.code) {
+            FirebaseFunctionsException.Code.FAILED_PRECONDITION -> e.message ?: "Sprawdź dane."
+            FirebaseFunctionsException.Code.UNAUTHENTICATED -> "Zaloguj się ponownie."
+            else -> unreachable
+        }
     } catch (_: Exception) {
-        return "Błąd połączenia. Spróbuj ponownie."
+        unreachable
     }
-    withContext(Dispatchers.Main.immediate) { done() }
-    return ""
-}
-
-@Composable
-internal fun BackTitle(title: String, back: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = back) { Text("← Wróć") }
-        Text(title, style = MaterialTheme.typography.titleLarge)
-    }
+    if (error.isEmpty()) withContext(Dispatchers.Main.immediate) { done() }
+    return error
 }
 
 @Composable
@@ -142,7 +140,7 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
         loading=true
         error=""
         try {
-            val old=doc.get().await()
+            val old=withTimeout(8_000) { doc.get().await() }
             if(old.exists()) {
                 prior=old
                 if(review) {
@@ -153,11 +151,14 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
                     val raw=old.get("prices") as? Map<*,*>
                     for(f in Fuel.entries) prices[f]=(raw?.get(f.name) as? Number)?.toInt()?.priceLabel().orEmpty()
                     noGas=(old.get("unavailable") as? List<*>)?.contains("LPG")==true
-                    if(old.getBoolean("hasPhoto")==true) photo=checkNotNull(doc.collection("files")
-                        .document("board").get().await().getBlob("photo")?.toBytes())
+                    if(old.getBoolean("hasPhoto")==true) photo=withTimeout(8_000) {
+                        checkNotNull(doc.collection("files").document("board").get().await().getBlob("photo")?.toBytes())
+                    }
                 }
             }
             loaded=true
+        } catch(_: TimeoutCancellationException) {
+            error="Odczyt trwa zbyt długo. Sprawdź połączenie z bazą."
         } catch(e: CancellationException) { throw e }
         catch(_: Exception) { error="Nie udało się odczytać Twojego wpisu." }
         finally { loading=false }
@@ -210,9 +211,11 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
             photo?.let {payload["photo"]=Base64.encodeToString(it,Base64.NO_WRAP)}
         }
         busy=true
-        scope.launch {
-            error=submit(backend,payload,done)
-            busy=false
+        error=""
+        scope.launch(Dispatchers.Main.immediate) {
+            try {
+                error=submit(backend,payload,done)
+            } finally { busy=false }
         }
     }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -225,15 +228,15 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
         if(review) {
             for((field,label) in fields) {
                 Text(label,style=MaterialTheme.typography.titleMedium)
-                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                ChoiceGroup {
                     for(i in 1..5) {
-                        FilterChip(selected=grades[field]==i,onClick={grades[field]=i},
-                            label={Text(i.toString()+" ★")},modifier=Modifier.padding(end=4.dp))
+                        FilterChip(enabled=!busy,selected=grades[field]==i,onClick={grades[field]=i},
+                            label={Text(i.toString()+" ★")})
                     }
                 }
             }
             OutlinedTextField(comment,{comment=it.take(500)},Modifier.fillMaxWidth(),
-                label={Text("Komentarz (opcjonalnie)")},minLines=3)
+                label={Text("Komentarz (opcjonalnie)")},enabled=!busy,minLines=3)
         } else {
             Surface(color=MaterialTheme.colorScheme.primaryContainer,shape=RoundedCornerShape(16.dp)) {
                 Text((prior?.let {"Twój wpis z "+it.timeText()+". "} ?: "")+
@@ -247,7 +250,7 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
                     suffix={Text("zł/l")}, keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
             }
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Checkbox(noGas,{noGas=it});Text("Brak LPG na tej stacji")
+                Checkbox(noGas,{noGas=it},enabled=!busy);Text("Brak LPG na tej stacji")
             }
             Text("Publiczne zdjęcie cennika (opcjonalnie)")
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -261,6 +264,7 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
                 TextButton(enabled=!busy,onClick={photo=null}) {Text("Usuń zdjęcie")}
             }
         }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
         Button(enabled=!busy,onClick={save()},modifier=Modifier.fillMaxWidth()) {
             Text(when {busy->"Zapisywanie…";review->"Zapisz ocenę";prior!=null->"Zapisz zmiany";else->"Dodaj cenę"})
@@ -297,12 +301,13 @@ fun CommunityInfo(station: Station, signed: Boolean, edit: () -> Unit, review: (
     }
     photo?.let {Board(it)}
     if(!signed) {
-        OutlinedButton(onClick=login) {Text("Zaloguj się, aby dodać cenę lub ocenę")}
+        Text("Dodawanie cen i ocen wymaga konta.")
+        OutlinedButton(onClick=login) { Text("Zaloguj się") }
         return
     }
     fun vote(kind:String) {
         sending=true
-        scope.launch {
+        scope.launch(Dispatchers.Main.immediate) {
             val result=submit(backend,mapOf("action" to "vote","vote" to kind,"id" to station.id,
                 "revision" to revision)) { message=if(kind=="error") "Zgłoszono błąd." else "Potwierdzono cenę." }
             if(result.isNotEmpty()) message=result
@@ -310,15 +315,10 @@ fun CommunityInfo(station: Station, signed: Boolean, edit: () -> Unit, review: (
         }
     }
     Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        if(revision.isNotBlank()) Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(enabled=!sending,onClick={vote("confirm")}){Text("Potwierdzam")}
-            OutlinedButton(enabled=!sending,onClick={vote("error")}){Text("Zgłoś błąd")}
-        }
+        if(revision.isNotBlank()) ActionPair("Potwierdzam", { vote("confirm") },
+            "Zgłoś błąd", { vote("error") }, enabled = !sending, outlined = true)
         if(message.isNotEmpty()) Text(message)
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-            Button(onClick=edit,modifier=Modifier.weight(1f)){Text("Zaktualizuj cenę")}
-            FilledTonalButton(onClick=review,modifier=Modifier.weight(1f)){Text("Oceń stację")}
-        }
+        ActionPair("Zaktualizuj cenę", edit, "Oceń stację", review)
     }
 }
 
@@ -345,7 +345,7 @@ fun MyActivity(user:String,vm:StationsViewModel,open:(String)->Unit,edit:(String
     Text("Moja aktywność",style=MaterialTheme.typography.titleMedium)
     val all=entries ?: run { LinearProgressIndicator(Modifier.fillMaxWidth());return }
     val sections=mapOf("price" to "Wpisy","review" to "Moje oceny","confirm" to "Potwierdzenia","error" to "Błędy")
-    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+    ChoiceGroup {
         for((kind,label) in sections) {
             val count=all.count {it.getString("kind")==kind}
             FilterChip(selected=tab==kind,onClick={tab=kind},label={Text(label+" ("+count+")")})

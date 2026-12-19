@@ -6,7 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-if (file("google-services.json").isFile) {
+val wifi = providers.gradleProperty("firebaseWifi").orNull == "true"
+if (!wifi && file("google-services.json").isFile) {
     apply(plugin = "com.google.gms.google-services")
 }
 
@@ -25,16 +26,23 @@ android {
         applicationId = "com.example.stacjecenypaliw"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
         manifestPlaceholders["mapsKey"] = mapsKey
+        manifestPlaceholders["pumLabel"] = "@string/app_name"
+        buildConfigField("String", "LOCAL_HOST", "\"10.0.2.2\"")
         buildConfigField("boolean", "GOOGLE_MAP", mapsKey.isNotEmpty().toString())
         buildConfigField("boolean", "FIREBASE_EMULATORS", "false")
     }
 
     buildTypes {
         debug {
-            val useEmulators = providers.gradleProperty("firebaseEmulators").orNull == "true"
+            if (wifi) {
+                applicationIdSuffix = ".wifi"
+                manifestPlaceholders["pumLabel"] = "PUM Wi-Fi"
+                buildConfigField("String", "LOCAL_HOST", "\"127.0.0.1\"")
+            }
+            val useEmulators = wifi || providers.gradleProperty("firebaseEmulators").orNull == "true"
             buildConfigField("boolean", "FIREBASE_EMULATORS", useEmulators.toString())
         }
     }
@@ -55,6 +63,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.gson)
+    implementation(libs.okhttp)
     implementation(libs.firebase.firestore)
     implementation(libs.coroutines.tasks)
     implementation(libs.osmdroid)

@@ -7,21 +7,65 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.functions.FirebaseFunctions
+import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 class FirebaseBackend private constructor(app: FirebaseApp) {
     val auth = FirebaseAuth.getInstance(app)
     val database = FirebaseFirestore.getInstance(app)
 
-    val community = com.google.firebase.functions.FirebaseFunctions.getInstance(app)
+    private val community by lazy { FirebaseFunctions.getInstance(app).getHttpsCallable("community")
+        .apply { setTimeout(12, TimeUnit.SECONDS) } }
+    private val host = BuildConfig.LOCAL_HOST
+    private val localHttp by lazy {
+        OkHttpClient.Builder().connectTimeout(3, TimeUnit.SECONDS)
+            .callTimeout(10, TimeUnit.SECONDS).followRedirects(false).retryOnConnectionFailure(false).build()
+    }
 
     init {
         if (BuildConfig.FIREBASE_EMULATORS) {
-            auth.useEmulator("10.0.2.2", 9099)
-            database.useEmulator("10.0.2.2", 8080)
-            community.useEmulator("10.0.2.2", 5001)
+            auth.useEmulator(host, 9099)
+            database.useEmulator(host, 8080)
         }
         auth.setLanguageCode("pl")
+    }
+
+    // Lokalny emulator przyjmuje protokół callable z tokenem użytkownika.
+    // Pomijamy inicjalizację usług instalacji Firebase dla fikcyjnego demo-pum.
+    suspend fun post(payload: Map<String, Any>): String {
+        if (!BuildConfig.FIREBASE_EMULATORS) {
+            community.call(payload).await()
+            return ""
+        }
+        val token = auth.currentUser?.getIdToken(false)?.await()?.token ?: return "Zaloguj się ponownie."
+        return withContext(Dispatchers.IO) {
+            val body = Gson().toJson(mapOf("data" to payload))
+            val request = Request.Builder()
+                .url("http://$host:5001/demo-pum/us-central1/community")
+                .header("Authorization", "Bearer $token")
+                .post(RequestBody.create(MediaType.parse("application/json"), body)).build()
+            localHttp.newCall(request).execute().use { reply ->
+                if (reply.code() == 404) return@use "Funkcja community jest niedostępna. Sprawdź terminal Firebase."
+                if (reply.code() == 401) return@use "Sesja wygasła. Zaloguj się ponownie."
+                val message = JSONObject(reply.body()?.string() ?: throw IOException())
+                val error = message.optJSONObject("error")
+                when {
+                    error?.optString("status") == "FAILED_PRECONDITION" -> error.optString("message", "Sprawdź dane.")
+                    reply.isSuccessful && message.optJSONObject("result")?.optBoolean("ok") == true -> ""
+                    else -> "Serwer odrzucił zapis. Sprawdź dziennik funkcji community."
+                }
+            }
+        }
     }
 
     fun currentSession(): Session? = auth.currentUser?.let { user ->
