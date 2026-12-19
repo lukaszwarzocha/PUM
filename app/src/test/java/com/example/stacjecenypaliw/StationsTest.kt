@@ -90,10 +90,18 @@ class StationsTest {
         assertNull(mergeStation("id", null, fields + ("lat" to 90), null))
     }
 
+    @Test fun opisStacjiNieZastepujeBrakujacegoAdresuWspolrzednymi() {
+        val s = a.copy(street = "", city = "")
+        assertTrue(s.address.startsWith("Brak adresu"))
+        assertEquals("Buk 7", s.copy(city = "Buk", street = "Buk 7", nearby = false).address)
+        assertTrue(s.copy(city = "Buk", nearby = true).address.contains("Okolice"))
+    }
+
     @Test fun katalogBezDuplikatowUszkodzonychWierszyIPustychNazw() {
         val lines = File("../functions/catalog/stations.tsv").readLines()
         val stations = lines.map { requireNotNull(parseStation(it)) }
         assertEquals(lines.size, stations.distinctBy { it.id }.size)
+        assertTrue(stations.all { it.city.isNotBlank() && it.address.isNotBlank() })
         assertTrue(stations.all { it.name.isNotBlank() && it.point.lat in 48.9..54.95 && it.point.lon in 14.0..24.3 })
         assertTrue(stations.any { it.city == "Rzeszów" })
         assertTrue(stations.any { it.city == "Gdańsk" })

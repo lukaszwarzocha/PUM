@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.example.stacjecenypaliw.data.*
 
 @Composable
-internal fun StationHeading(row: StationResult, fuel: Fuel) {
+internal fun StationHeading(row: StationResult, fuel: Fuel, onClose: (() -> Unit)? = null) {
     val station = row.station
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -38,6 +38,7 @@ internal fun StationHeading(row: StationResult, fuel: Fuel) {
             )
             Text(fuel.label, style = MaterialTheme.typography.labelMedium)
         }
+        if (onClose != null) IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Zamknij kartę") }
     }
 }
 
@@ -79,7 +80,7 @@ internal fun StationCard(
                     IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Zamknij kartę") }
                 }
             } else {
-                StationHeading(row, fuel)
+                StationHeading(row, fuel, onClose)
                 OtherPrices(station, fuel, fuels)
                 station.ratings?.let {
                     Text(
@@ -88,23 +89,17 @@ internal fun StationCard(
                     )
                 }
                 PriceInfo(station)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onDetails, modifier = Modifier.weight(1f)) { Text("Szczegóły stacji") }
-                    if (onPrice == null) Directions(station)
-                    else OutlinedButton(onClick = { onPrice(station.id) }, modifier = Modifier.weight(1f)) {
-                        Text("Zaktualizuj cenę")
-                    }
-                    IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Zamknij kartę") }
-                }
+                if (onPrice == null) Directions(station, "Szczegóły stacji", onDetails)
+                else ActionPair("Szczegóły stacji", onDetails, "Zaktualizuj cenę", { onPrice(station.id) })
             }
         }
     }
 }
 
 @Composable
-private fun Directions(station: Station) {
+private fun Directions(station: Station, first: String, action: () -> Unit) {
     val context = LocalContext.current
-    OutlinedButton(onClick = {
+    ActionPair(first, action, "Nawiguj", {
         val coords = "${station.point.lat},${station.point.lon}"
         val target = Uri.parse("geo:$coords?q=$coords(${Uri.encode(station.name)})")
         try {
@@ -112,7 +107,7 @@ private fun Directions(station: Station) {
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(context, "Brak aplikacji do nawigacji.", Toast.LENGTH_SHORT).show()
         }
-    }) { Text("Nawiguj") }
+    })
 }
 
 @Composable
@@ -123,7 +118,7 @@ fun StationDetailsScreen(
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Wróć") }
-            Text(station?.name ?: "Szczegóły stacji", style = MaterialTheme.typography.titleLarge)
+            Text(station?.name ?: "Szczegóły stacji", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (station == null) {
             if (source == Source.LOADING) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -201,15 +196,10 @@ fun StationDetailsScreen(
                     }
                 }
             }
-            Text(station.point.label(), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
         }
-        Row(
-            Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Button(onClick = { onShowOnMap(station) }, modifier = Modifier.weight(1f)) { Text("Pokaż na mapie") }
-            Directions(station)
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Directions(station, "Pokaż na mapie") { onShowOnMap(station) }
         }
     }
 }

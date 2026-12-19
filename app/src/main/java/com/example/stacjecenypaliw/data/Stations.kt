@@ -1,7 +1,6 @@
 package com.example.stacjecenypaliw.data
 
 import java.time.Instant
-
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.*
@@ -44,8 +43,16 @@ data class Station(
     val report: PriceReport? = null,
     val ratings: Ratings? = null
 ) {
-    val address: String get() = listOf(street, if (nearby) "okolice $city" else city)
-        .filter { it.isNotBlank() }.joinToString(", ").ifEmpty { point.label() }
+    val address: String get() {
+        val place = when {
+            city.isBlank() -> ""
+            nearby -> "Okolice miejscowości $city"
+            street.startsWith("$city ", ignoreCase = true) -> ""
+            else -> city
+        }
+        return listOf(street, place).filter(String::isNotBlank).joinToString(", ")
+            .ifEmpty { "Brak adresu • zobacz na mapie" }
+    }
     val searchKey = "$name $city $street".normalized()
     fun price(fuel: Fuel): Int? = report?.grosze?.get(fuel)
 }
@@ -67,7 +74,6 @@ fun PriceReport.dateLabel(): String = time.dateLabel()
 fun Int.priceLabel(): String = "${this / 100},${(this % 100).toString().padStart(2, '0')}"
 fun Double.decimal(): String = String.format(polish, "%.1f", this)
 fun Double.distanceLabel(): String = if (this < 1) "${(this * 1000).roundToInt()} m" else "${decimal()} km"
-fun Coordinates.label(): String = String.format(Locale.ROOT, "%.5f, %.5f", lat, lon)
 
 enum class Sort { PRICE, DISTANCE }
 data class StationResult(val station: Station, val distance: Double?)
