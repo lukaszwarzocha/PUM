@@ -1,6 +1,37 @@
 # Stacje i Ceny Paliw
 
-Aplikacja dla kierowców na Androida 8.0 lub nowszego. Pozwala wyszukać stację po nazwie, adresie lub mieście, porównać ceny i otworzyć trasę w nawigacji. Interfejs powstał w Kotlinie z użyciem Jetpack Compose i Material Design 3.
+## Opis projektu
+
+Społecznościowa aplikacja mobilna na system Android (Kotlin, Jetpack Compose, Material Design 3, Android 8.0 lub nowszy), w której kierowcy codziennie aktualizują ceny paliw na stacjach w całej Polsce. Mapa pokazuje stacje wraz z cenami paliw (benzyna, diesel, LPG), dzięki czemu łatwo znaleźć najtańszą stację w okolicy. Dodatkowo aplikacja oferuje moduły pomocnicze: statystyki tankowań (spalanie, koszty) oraz przypomnienia o przeglądzie technicznym i ubezpieczeniu.
+
+Projekt jest realizowany indywidualnie na zajęcia „Programowanie urządzeń mobilnych” (Uniwersytet Rzeszowski).
+
+**Grupa docelowa:** kierowcy samochodów osobowych.
+
+**Problem:** kierowca zna cenę paliwa na stacji, na której tankuje, ale nie wie, ile kosztuje na innych stacjach w okolicy lub na trasie. Ceny potrafią różnić się o kilkadziesiąt groszy na litrze, a kierowcy nie mają jednego, wiarygodnego i aktualnego źródła informacji, gdzie w okolicy zatankują najtaniej.
+
+## Wymagania funkcjonalne
+
+1. **Mapa stacji i cen** - mapa stacji z całej Polski z cenami benzyny, diesla i LPG, filtrowanie według ustawienia „Moje paliwo” (jedno lub kilka paliw), lista stacji według ceny i odległości oraz ekran szczegółów stacji.
+2. **Dzienna aktualizacja cen** - zalogowany użytkownik może dodać jeden wpis dziennie na każdej stacji, z cenami wszystkich paliw (wymagane), wybierając stację z listy najbliższych lub z wyszukiwarki. Wpis można edytować do końca dnia i opcjonalnie dołączyć zdjęcie cennika. Do dodania wpisu nie jest potrzebna ocena stacji.
+3. **Oceny i weryfikacja (opcjonalne)** - użytkownik może dodatkowo ocenić stację (obsługa, czystość, kolejki) z komentarzem, ale nie musi, bo cenę można zgłosić bez korzystania z obsługi stacji. Można też potwierdzić lub zgłosić błędną cenę. Cena jest wyświetlana z datą aktualizacji, liczbą potwierdzeń i liczbą zgłoszeń błędu.
+4. **Konto użytkownika** - rejestracja i logowanie, tryb gościa, profil z historią własnych wpisów oraz ustawienia: wybór paliw, motyw jasny, ciemny lub systemowy.
+5. **Moduły dla kierowcy** - statystyki tankowań dla wybranych aut oraz przypomnienia o przeglądzie technicznym i ubezpieczeniu z walidacją dat.
+
+## Wymagania niefunkcjonalne
+
+1. **Aktualność i wiarygodność danych** - każda cena jest pokazywana z datą dodania, liczbą potwierdzeń i zgłoszeń błędu. Ograniczenie do jednego wpisu dziennie na użytkownika i stację oraz kontrola zakresu ceny (od 1,00 do 20,00 zł/l, po stronie aplikacji i serwera) ograniczają nadużycia i literówki.
+2. **Wydajność i działanie przy słabym internecie** - aplikacja dąży do szybkiego uruchamiania i płynnego działania mapy, a katalog stacji jest wbudowany w aplikację i przechowywany w pamięci podręcznej, więc podstawowe funkcje działają także przy ograniczonej łączności.
+3. **Użyteczność i bezpieczeństwo** - interfejs w pełni oparty na Material Design 3 (jasny i ciemny motyw), walidacja formularzy, prośba o uprawnienia dopiero wtedy, gdy są potrzebne, a zapis cen, ocen i potwierdzeń wyłącznie przez funkcję serwerową z regułami Firestore.
+
+## Plan realizacji
+
+Wszystkie cztery etapy są zrealizowane.
+
+1. **Podstawa i konto** - projekt, motyw Material Design 3, nawigacja, logowanie i rejestracja, ustawienia (moje paliwo, motyw).
+2. **Mapa i stacje** - Firebase, mapa, lista stacji, filtr paliw, szczegóły stacji, lokalna pamięć podręczna.
+3. **Aktualizacja cen** - wpis ceny (jeden dziennie na stację, edycja do północy), najbliższe stacje, zdjęcie cennika, oceny, potwierdzenia i zgłoszenia błędów, historia aktywności w profilu.
+4. **Moduły dla kierowcy i wykończenie** - auta, tankowania z potwierdzeniem, statystyki spalania i kosztów, terminy z powiadomieniami, alert niższej ceny, testy jednostkowe i dokumentacja.
 
 ## Uruchomienie
 
