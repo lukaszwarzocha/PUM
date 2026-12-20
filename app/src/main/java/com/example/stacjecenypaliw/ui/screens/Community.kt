@@ -1,5 +1,6 @@
 package com.example.stacjecenypaliw.ui.screens
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.stacjecenypaliw.StationsViewModel
 import com.example.stacjecenypaliw.data.*
@@ -30,6 +32,7 @@ import com.google.firebase.functions.FirebaseFunctionsException
 import kotlinx.coroutines.*
 import kotlinx.coroutines.tasks.await
 import java.io.ByteArrayOutputStream
+import java.io.File
 
 private fun DocumentSnapshot.timeText() = getTimestamp("updatedAt")?.toDate()?.toInstant()
     ?.dateLabel().orEmpty()
@@ -95,6 +98,29 @@ fun ChooseStation(vm: StationsViewModel, back: () -> Unit, choose: (String) -> U
             }
         }
     }
+}
+
+/** Wczytuje zdjęcie z podanego adresu, zmniejsza je do ok. 2048 px i obraca zgodnie z EXIF. */
+private fun loadBitmap(context: Context, uri: Uri): Bitmap {
+    val resolver = context.contentResolver
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    val options = BitmapFactory.Options().apply { inSampleSize = 1 }
+    while (maxOf(bounds.outWidth, bounds.outHeight) / options.inSampleSize > 2048) options.inSampleSize *= 2
+    val bitmap = checkNotNull(resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) })
+    val orientation = resolver.openInputStream(uri)?.use {
+        android.media.ExifInterface(it).getAttributeInt(
+            android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)
+    } ?: android.media.ExifInterface.ORIENTATION_NORMAL
+    val degrees = when (orientation) {
+        android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+        android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+        android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+        else -> 0f
+    }
+    if (degrees == 0f) return bitmap
+    val matrix = android.graphics.Matrix().apply { postRotate(degrees) }
+    return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
 }
 
 private fun jpeg(input: Bitmap): ByteArray {
@@ -176,16 +202,13 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
         }
     }
     val gallery=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-        if(uri!=null) pick {
-            val bounds=BitmapFactory.Options().apply { inJustDecodeBounds=true }
-            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it,null,bounds) }
-            val opts=BitmapFactory.Options()
-            while(maxOf(bounds.outWidth,bounds.outHeight)/opts.inSampleSize>2048) opts.inSampleSize*=2
-            checkNotNull(context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it,null,opts) })
-        }
+        if(uri!=null) pick { loadBitmap(context,uri) }
     }
-    val camera=rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bmp ->
-        if(bmp!=null) pick { bmp }
+    // Aparat zapisuje zdjęcie w pełnej rozdzielczości w pamięci podręcznej aplikacji (FileProvider).
+    var shot by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val camera=rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val uri=shot
+        if(saved && uri!=null) pick { loadBitmap(context,uri) }
     }
     val fields=mapOf("service" to "Obsługa","cleanliness" to "Czystość","queues" to "Kolejki")
     fun save() {
@@ -204,6 +227,7 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
                 if((f==Fuel.LPG && noGas)||(f.optionalPrice && text.isBlank()))continue
                 val value=parseGrosze(text)
                 if(value==null) { error="Sprawdź pole "+f.label+". Wpisz np. 6,38.";return }
+                if(!isPlausiblePrice(value)) { error=f.label+": cena musi mieścić się między 1,00 a 20,00 zł/l.";return }
                 values[f.name]=value
             }
             payload["action"]="price"
@@ -273,7 +297,12 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
             Text("Publiczne zdjęcie cennika (opcjonalnie)")
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(enabled=!busy,onClick={
-                    try { camera.launch(null) } catch(_: Exception) {error="Aparat niedostępny."}
+                    try {
+                        val folder=File(context.cacheDir,"photos").apply { mkdirs() }
+                        val uri=FileProvider.getUriForFile(context,context.packageName+".files",File(folder,"board.jpg"))
+                        shot=uri
+                        camera.launch(uri)
+                    } catch(_: Exception) {error="Aparat niedostępny."}
                 }) {Text("Aparat")}
                 OutlinedButton(enabled=!busy,onClick={gallery.launch("image/*")}) {Text("Galeria")}
             }
