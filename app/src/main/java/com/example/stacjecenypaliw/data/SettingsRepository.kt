@@ -53,13 +53,6 @@ class SettingsRepository(context: Context) {
     suspend fun setDynamicColor(value: Boolean) { store.edit { it[dynamic] = value } }
     suspend fun setShowAllFuels(value: Boolean) { store.edit { it[showAll] = value } }
 
-    suspend fun chooseFuels(values: List<Fuel>) {
-        store.edit { p ->
-            p[fuels] = values.map { it.name }.toSet()
-            p[showAll] = false
-        }
-    }
-
     suspend fun toggleFuel(fuel: Fuel) {
         store.edit { p ->
             val current = selected(p)

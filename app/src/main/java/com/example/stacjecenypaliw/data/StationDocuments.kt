@@ -23,9 +23,7 @@ fun mergeStation(id: String, local: Station?, data: Map<String, Any?>, time: Ins
         rawPrices?.get(fuel.name).numberIn(1..9999)?.let { fuel to it }
     }.toMap()
     val report = if (time != null && prices.isNotEmpty()) {
-        PriceReport(prices, data["author"].text(20) ?: "Kierowca", time,
-            data["confirmations"].numberIn(0..Int.MAX_VALUE) ?: 0,
-            data["errors"].numberIn(0..Int.MAX_VALUE) ?: 0)
+        PriceReport(prices, data["author"].text(20) ?: "Kierowca", time)
     } else null
     val missing = (data["unavailable"] as? List<*>)?.let { fields ->
         Fuel.entries.filter { it.name in fields }.toSet()
@@ -35,22 +33,6 @@ fun mergeStation(id: String, local: Station?, data: Map<String, Any?>, time: Ins
         data["street"].text(150) ?: local?.street.orEmpty(), point,
         nearby = city == null && local?.nearby == true,
         unavailable = missing - report?.grosze.orEmpty().keys,
-        report = report, ratings = parseRatings(data["ratings"])
-    )
-}
-
-private fun parseRatings(raw: Any?): Ratings? {
-    val map = raw as? Map<*, *> ?: return null
-    fun grade(key: String) = (map[key] as? Number)?.toDouble()?.takeIf { it in 1.0..5.0 }
-    val comments = (map["comments"] as? List<*>).orEmpty().take(10).mapNotNull { value ->
-        val item = value as? Map<*, *> ?: return@mapNotNull null
-        Comment(item["author"].text(20) ?: "Kierowca",
-            item["stars"].numberIn(1..5) ?: return@mapNotNull null,
-            item["text"].text(500) ?: return@mapNotNull null)
-    }
-    return Ratings(
-        grade("service") ?: return null, grade("cleanliness") ?: return null,
-        grade("queues") ?: return null, map["count"].numberIn(1..Int.MAX_VALUE) ?: return null,
-        comments
+        report = report
     )
 }

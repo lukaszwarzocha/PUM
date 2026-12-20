@@ -53,14 +53,9 @@ class DriverStore(private val context: Context) {
         val result = store.edit { p ->
             val id = p[owner] ?: return@edit
             val data = p.read(id)
-            val deadlines = data.deadlines.map { item ->
-                if (item.due(day) && notifyDriver(context, item.id, item.title, "Koniec ważności ${item.end.asDate()}"))
-                    item.copy(sent = true) else item
-            }
             val daily = data.daily && data.lastDaily != day && now.hour >= 17 &&
                 notifyDriver(context, "price", "Ceny paliw", "Byłeś dziś na stacji? Podaj aktualne ceny.")
-            if (daily || deadlines != data.deadlines)
-                p[key(id)] = gson.toJson(data.copy(deadlines = deadlines, lastDaily = if (daily) day else data.lastDaily))
+            if (daily) p[key(id)] = gson.toJson(data.copy(lastDaily = day))
         }
         schedule(result[owner]?.let { result.read(it) } ?: Garage())
     }

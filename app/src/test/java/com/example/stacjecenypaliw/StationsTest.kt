@@ -9,7 +9,7 @@ import java.time.Instant
 class StationsTest {
     private val point = Coordinates(50.04, 22.00)
     private val time = Instant.parse("2026-12-06T07:40:00Z")
-    private val report = PriceReport(mapOf(Fuel.PB95 to 638, Fuel.ON to 652), "Marek_K", time, 3)
+    private val report = PriceReport(mapOf(Fuel.PB95 to 638, Fuel.ON to 652), "Marek_K", time)
     private val a = Station("a", "Orlen", "Rzeszów", "Lwowska 12", point, report = report)
     private val b = Station("b", "BP", "Łódź", "Główna 1", Coordinates(51.76, 19.46),
         report = report.copy(grosze = mapOf(Fuel.PB95 to 629, Fuel.ON to 660)))
@@ -73,10 +73,10 @@ class StationsTest {
     }
 
     @Test fun dokumentUzupelniaStacjeLokalna() {
-        val fields = mapOf("author" to "Marek_K", "prices" to mapOf("LPG" to 309L), "confirmations" to 2L)
+        val fields = mapOf("author" to "Marek_K", "prices" to mapOf("LPG" to 309L))
         val station = requireNotNull(mergeStation(c.id, c, fields, time))
         assertEquals(309, station.price(Fuel.LPG))
-        assertEquals(2, station.report?.confirmations)
+        assertEquals("Marek_K", station.report?.author)
         assertEquals(c.point, station.point)
         assertFalse(Fuel.LPG in station.unavailable)
     }
@@ -89,15 +89,11 @@ class StationsTest {
         assertNull(parseStation("n1\tNaN\t0\tOrlen\t\t\t0\t-"))
     }
 
-    @Test fun niezaleznaStacjaZChmuryIOceny() {
-        val fields = mapOf(
-            "name" to "Stacja", "lat" to 50.04, "lon" to 22.00,
-            "ratings" to mapOf("service" to 4.5, "cleanliness" to 4, "queues" to 3.5, "count" to 10,
-                "comments" to listOf(mapOf("stars" to 4, "text" to "OK"), mapOf("stars" to 6, "text" to "Błąd")))
-        )
+    @Test fun niezaleznaStacjaZChmury() {
+        val fields = mapOf("name" to "Stacja", "lat" to 50.04, "lon" to 22.00)
         val station = requireNotNull(mergeStation("id", null, fields, null))
         assertEquals(point, station.point)
-        assertEquals("OK", station.ratings?.comments?.single()?.text)
+        assertEquals("Stacja", station.name)
         assertNull(mergeStation("id", null, fields + ("lat" to 90), null))
     }
 

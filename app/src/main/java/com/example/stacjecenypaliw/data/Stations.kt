@@ -18,19 +18,7 @@ data class Coordinates(val lat: Double, val lon: Double) {
 data class PriceReport(
     val grosze: Map<Fuel, Int>,
     val author: String,
-    val time: Instant,
-    val confirmations: Int,
-    val errors: Int = 0
-)
-
-data class Comment(val author: String, val stars: Int, val text: String)
-
-data class Ratings(
-    val service: Double,
-    val cleanliness: Double,
-    val queues: Double,
-    val count: Int,
-    val comments: List<Comment> = emptyList()
+    val time: Instant
 )
 
 data class Station(
@@ -41,8 +29,7 @@ data class Station(
     val point: Coordinates,
     val nearby: Boolean = false,
     val unavailable: Set<Fuel> = emptySet(),
-    val report: PriceReport? = null,
-    val ratings: Ratings? = null
+    val report: PriceReport? = null
 ) {
     val address: String get() {
         val place = when {
