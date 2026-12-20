@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -10,12 +8,6 @@ val wifi = providers.gradleProperty("firebaseWifi").orNull == "true"
 if (!wifi && file("google-services.json").isFile) {
     apply(plugin = "com.google.gms.google-services")
 }
-
-val mapProperties = Properties().apply {
-    val source = rootProject.file("local.properties")
-    if (source.isFile) source.inputStream().use { load(it) }
-}
-val mapsKey = mapProperties.getProperty("MAPS_API_KEY", "").trim()
 
 android {
     namespace = "com.example.stacjecenypaliw"
@@ -28,10 +20,8 @@ android {
         targetSdk = 34
         versionCode = 6
         versionName = "0.5.1"
-        manifestPlaceholders["mapsKey"] = mapsKey
         manifestPlaceholders["pumLabel"] = "@string/app_name"
         buildConfigField("String", "LOCAL_HOST", "\"10.0.2.2\"")
-        buildConfigField("boolean", "GOOGLE_MAP", mapsKey.isNotEmpty().toString())
         buildConfigField("boolean", "FIREBASE_EMULATORS", "false")
     }
 
@@ -40,7 +30,7 @@ android {
             if (wifi) {
                 val separate = providers.gradleProperty("wifiSeparate").orNull == "true"
                 applicationIdSuffix = if (separate) ".wifi.plus" else ".wifi"
-                manifestPlaceholders["pumLabel"] = if (separate) "PUM Wi-Fi ON+" else "PUM Wi-Fi"
+                manifestPlaceholders["pumLabel"] = if (separate) "Tankoo Wi-Fi ON+" else "Tankoo Wi-Fi"
                 buildConfigField("String", "LOCAL_HOST", "\"127.0.0.1\"")
             }
             val useEmulators = wifi || providers.gradleProperty("firebaseEmulators").orNull == "true"
@@ -68,7 +58,6 @@ dependencies {
     implementation(libs.firebase.firestore)
     implementation(libs.coroutines.tasks)
     implementation(libs.osmdroid)
-    implementation(libs.google.maps)
     implementation(libs.firebase.functions)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.core.ktx)

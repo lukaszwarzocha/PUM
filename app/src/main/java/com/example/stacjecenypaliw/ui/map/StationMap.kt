@@ -46,10 +46,6 @@ fun StationMap(
     onSelect: (Station?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (com.example.stacjecenypaliw.BuildConfig.GOOGLE_MAP) {
-        GoogleStationMap(rows,filters,selected,initial,focus,onFocused,onCamera,onSelect,modifier)
-        return
-    }
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val select by rememberUpdatedState(onSelect)
@@ -58,7 +54,7 @@ fun StationMap(
     val map = remember(context) {
         val baseDir = File(context.cacheDir, "osm")
         Configuration.getInstance().apply {
-            userAgentValue = "StacjeCenyPaliw/0.5 (https://github.com/lukaszwarzocha/PUM)"
+            userAgentValue = "Tankoo/0.5 (https://github.com/lukaszwarzocha/PUM)"
             osmdroidBasePath = baseDir
             osmdroidTileCache = File(baseDir, "tiles").apply { mkdirs() }
         }
