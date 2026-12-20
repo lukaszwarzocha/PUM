@@ -77,6 +77,9 @@ test('Wpisy, uprawnienia, potwierdzenia i oceny',async()=>{
   await assert.rejects(send('c',vote));
   await send('c',{...vote,revision:station().revision,vote:'error'});
   assert.equal(docs.get('stationState/w1').errors,1);
+  assert.equal(station().errors,1);
+  await send('a',{...report,revision:station().revision});
+  assert.equal(station().errors,0);
   const review={action:'review',service:5,cleanliness:4,queues:3,text:"OK"};
   await send('b',review);
   await send('c',{...review,service:1});
@@ -84,4 +87,11 @@ test('Wpisy, uprawnienia, potwierdzenia i oceny',async()=>{
   assert.equal(station().ratings.count,2);
   assert.equal(station().ratings.service,2);
   assert.equal(station().ratings.comments.length,2);
+});
+test('Cena litra musi mieścić się w zakresie od 1,00 do 20,00 zł',()=>{
+  for(const bad of [1,99,2001,5000])
+    assert.throws(()=>prices({PB95:bad,ON:655},true),/Podaj ceny/);
+  assert.throws(()=>prices({PB95:638,ON:655,LPG:50},false),/LPG/);
+  assert.throws(()=>prices({PB95:638,ON:655,PB98:3000},true),/98/);
+  assert.deepEqual(prices({PB95:100,ON:2000},true),{PB95:100,ON:2000});
 });

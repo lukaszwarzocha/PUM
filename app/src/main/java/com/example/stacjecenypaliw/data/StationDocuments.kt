@@ -24,7 +24,8 @@ fun mergeStation(id: String, local: Station?, data: Map<String, Any?>, time: Ins
     }.toMap()
     val report = if (time != null && prices.isNotEmpty()) {
         PriceReport(prices, data["author"].text(20) ?: "Kierowca", time,
-            data["confirmations"].numberIn(0..Int.MAX_VALUE) ?: 0)
+            data["confirmations"].numberIn(0..Int.MAX_VALUE) ?: 0,
+            data["errors"].numberIn(0..Int.MAX_VALUE) ?: 0)
     } else null
     val missing = (data["unavailable"] as? List<*>)?.let { fields ->
         Fuel.entries.filter { it.name in fields }.toSet()

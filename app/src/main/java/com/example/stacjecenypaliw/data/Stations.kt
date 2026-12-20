@@ -19,7 +19,8 @@ data class PriceReport(
     val grosze: Map<Fuel, Int>,
     val author: String,
     val time: Instant,
-    val confirmations: Int
+    val confirmations: Int,
+    val errors: Int = 0
 )
 
 data class Comment(val author: String, val stars: Int, val text: String)

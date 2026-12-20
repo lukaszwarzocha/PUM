@@ -16,16 +16,20 @@ function check(ok,msg) {
 function number(n,max=9999) {
   return Number.isInteger(n) && n>0 && n<=max;
 }
+// Cena litra w groszach: od 1,00 do 20,00 zł. Odrzuca literówki i oczywiste nadużycia.
+function price(n) {
+  return Number.isInteger(n) && n>=100 && n<=2000;
+}
 function prices(input,noGas) {
-  check(input && number(input.PB95) && number(input.ON),"Podaj ceny benzyny 95 i diesla.");
+  check(input && price(input.PB95) && price(input.ON),"Podaj ceny benzyny 95 i diesla od 1,00 do 20,00 zł.");
   const out={PB95:input.PB95,ON:input.ON};
   if(!noGas) {
-    check(number(input.LPG),"Podaj cenę LPG albo zaznacz brak LPG.");
+    check(price(input.LPG),"Podaj cenę LPG od 1,00 do 20,00 zł albo zaznacz brak LPG.");
     out.LPG=input.LPG;
   }
   for(const [key,label] of [["PB98","benzyny 98"],["ON_PLUS","diesla ON+"]]) {
     if(input[key]==null) continue;
-    check(number(input[key]),"Sprawdź cenę "+label+".");
+    check(price(input[key]),"Sprawdź cenę "+label+" (od 1,00 do 20,00 zł).");
     out[key]=input[key];
   }
   return out;
@@ -61,7 +65,7 @@ exports.community=onCall({region:"us-central1"},async request=>{
       check((old?.revision||"")===(d.revision||""),"Wpis już się zmienił. Otwórz go ponownie.");
       const values=prices(d.prices,d.noLpg===true);
       const photo=photoBytes(d.photo);
-      const report={prices:values,updatedAt:timestamp(),author,confirmations:0,
+      const report={prices:values,updatedAt:timestamp(),author,confirmations:0,errors:0,
           unavailable:d.noLpg===true?["LPG"]:[],revision:key,hasPhoto:!!photo};
       tx.set(record,{...report,id,day:today,kind:"price"});
       const ownPhoto=record.collection("files").doc("board");
@@ -86,7 +90,10 @@ exports.community=onCall({region:"us-central1"},async request=>{
       check(["confirm","error"].includes(d.vote),"Wybierz rodzaj zgłoszenia.");
       tx.set(vote,{kind:d.vote,id,revision:s.revision,updatedAt:timestamp(),prices:s.prices});
       if(d.vote==="confirm")tx.update(station,{confirmations:FieldValue.increment(1)});
-      else tx.update(privateState,{errors:FieldValue.increment(1)});
+      else{
+        tx.update(privateState,{errors:FieldValue.increment(1)});
+        tx.update(station,{errors:FieldValue.increment(1)});
+      }
     }else if(d.action==="review"){
       const fields=["service","cleanliness","queues"];
       check(fields.every(f=>number(d[f],5)),"Oceń każdą kategorię od 1 do 5.");

@@ -54,7 +54,8 @@ internal fun OtherPrices(station: Station, selected: Fuel, fuels: List<Fuel>) {
 internal fun PriceInfo(station: Station) {
     station.report?.let { price ->
         Text(
-            "${price.dateLabel()}  ·  ${price.author}  ·  Potwierdzenia (${price.confirmations})",
+            "${price.dateLabel()}  ·  ${price.author}  ·  Potwierdzenia (${price.confirmations})" +
+                if (price.errors > 0) "  ·  Zgłoszenia błędu (${price.errors})" else "",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp)
@@ -168,6 +169,9 @@ fun StationDetailsScreen(
                     } else {
                         Text("${report.dateLabel()}  ·  ${report.author}", style = MaterialTheme.typography.titleSmall)
                         Text("Potwierdzenia ceny (${report.confirmations})")
+                        if (report.errors > 0) {
+                            Text("Zgłoszenia błędu ceny (${report.errors})", color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             }
