@@ -22,11 +22,15 @@ Na Linuxie i macOS użyj `./gradlew`. Wynik to `app/build/outputs/apk/debug/app-
 
 Jeżeli aplikacja pamięta tryb gościa, wybierz **Profil → Wróć do ekranu startowego**. Wersja lokalna zawiera dziewięć przykładowych cenników w Rzeszowie. Konfigurację własnego projektu w chmurze opisuje [FIREBASE.md](FIREBASE.md).
 
+## Ceny paliw
+
+Wybierz stację i otwórz **Zaktualizuj cenę**. Podaj cenę benzyny 95 i zwykłego diesla. Wpisz cenę LPG albo zaznacz jego brak. **Benzyna 98** i **Diesel ON+** są opcjonalne. Możesz podać jedną z tych cen, obie lub żadną. Puste pole oznacza brak aktualnej ceny. W ustawieniach mapy możesz wybrać Diesel i Diesel ON+ niezależnie.
+
 ## Statystyki i terminy
 
 1. Wybierz **Statystyki → Dodaj auto**. Po zapisaniu lub zmianie auta jego paliwa stają się filtrami mapy. Pojemność baku i zbiornika LPG jest opcjonalna. Służy do sprawdzania wpisów.
 2. Przy tankowaniu wpisz kwotę, cenę litra i przebieg. Przy koncie Firebase możesz użyć ostatniej ceny zgłoszonej dzisiaj dla danego paliwa. Litry wynikają z podzielenia kwoty przez cenę. Zatankowanie ponad pojemność i nietypowy przyrost licznika wymagają potwierdzenia, gdy podano pojemność. Cofnięcie licznika jest niedozwolone.
-3. Pierwsze pełne tankowanie wyznacza początek pomiaru. Następne pełne tankowanie zamyka cykl. Aplikacja sumuje litry oraz koszty po drodze, łącznie z końcowym tankowaniem. PB95 i PB98 korzystają z jednego baku, LPG oraz olej napędowy mają osobne obliczenia.
+3. Pierwsze pełne tankowanie wyznacza początek pomiaru. Następne pełne tankowanie zamyka cykl. Aplikacja sumuje litry oraz koszty po drodze, łącznie z końcowym tankowaniem. PB95 i PB98 korzystają ze wspólnego baku benzyny. ON i ON+ korzystają ze wspólnego baku diesla. LPG ma osobny zbiornik.
 4. Średnia z maksymalnie pięciu zamkniętych cykli to 100 × suma litrów / suma kilometrów. Zmiana porównuje dwa ostatnie cykle. Wykres pokazuje do sześciu cykli. Koszt 100 km uwzględnia wszystkie zamknięte cykle danego zbiornika. Wydatki miesięczne obejmują każde tankowanie wybranego auta w danym miesiącu.
 5. W **Terminach** wybierz przegląd, OC lub inny rodzaj. Przypomnienie może wypaść od dziś do dnia końca ważności włącznie. Daty są liczone według czasu polskiego. Możesz edytować i usuwać terminy.
 

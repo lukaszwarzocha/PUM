@@ -34,7 +34,10 @@ import java.io.ByteArrayOutputStream
 private fun DocumentSnapshot.timeText() = getTimestamp("updatedAt")?.toDate()?.toInstant()
     ?.dateLabel().orEmpty()
 private fun DocumentSnapshot.priceText() = (get("prices") as? Map<*,*>)?.entries
-    ?.joinToString("  ·  ") { it.key.toString()+" "+((it.value as? Number)?.toInt()?.priceLabel() ?: "—") }.orEmpty()
+    ?.joinToString("  ·  ") { (key, value) ->
+        val label = if (key == Fuel.ON_PLUS.name) "ON+" else key.toString()
+        label + " " + ((value as? Number)?.toInt()?.priceLabel() ?: "—")
+    }.orEmpty()
 
 private suspend fun submit(backend: FirebaseBackend, payload: Map<String,Any>, done: () -> Unit): String {
     val unreachable = if (com.example.stacjecenypaliw.BuildConfig.FIREBASE_EMULATORS)
@@ -198,7 +201,7 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
             val values=mutableMapOf<String,Int>()
             for(f in Fuel.entries) {
                 val text=prices[f].orEmpty()
-                if((f==Fuel.LPG && noGas)||(f==Fuel.PB98 && text.isBlank()))continue
+                if((f==Fuel.LPG && noGas)||(f.optionalPrice && text.isBlank()))continue
                 val value=parseGrosze(text)
                 if(value==null) { error="Sprawdź pole "+f.label+". Wpisz np. 6,38.";return }
                 values[f.name]=value
@@ -243,11 +246,26 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
                     "Jeden wpis dziennie na stację. Możesz go edytować do północy czasu polskiego.",
                     Modifier.padding(14.dp))
             }
-            for(f in listOf(Fuel.PB95,Fuel.ON,Fuel.LPG,Fuel.PB98)) {
-                OutlinedTextField(prices[f].orEmpty(),{prices[f]=it.take(5)},Modifier.fillMaxWidth(),
-                    enabled=!busy && !(f==Fuel.LPG && noGas), singleLine=true,
-                    label={Text(f.label+if(f==Fuel.PB98) " (opcjonalnie)" else " *")},
-                    suffix={Text("zł/l")}, keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+            @Composable
+            fun priceField(fuel: Fuel, modifier: Modifier) {
+                OutlinedTextField(
+                    value = prices[fuel].orEmpty(),
+                    onValueChange = { prices[fuel] = it.take(5) },
+                    modifier = modifier,
+                    enabled = !busy && !(fuel == Fuel.LPG && noGas),
+                    singleLine = true,
+                    label = { Text(if (fuel.optionalPrice) fuel.label else "${fuel.label} *") },
+                    supportingText = if (fuel.optionalPrice) { { Text("Opcjonalnie") } } else null,
+                    suffix = { Text("zł/l") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                )
+            }
+            for (fuel in listOf(Fuel.PB95, Fuel.ON, Fuel.LPG)) {
+                priceField(fuel, Modifier.fillMaxWidth())
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                priceField(Fuel.PB98, Modifier.weight(1f))
+                priceField(Fuel.ON_PLUS, Modifier.weight(1f))
             }
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Checkbox(noGas,{noGas=it},enabled=!busy);Text("Brak LPG na tej stacji")

@@ -33,8 +33,12 @@ data class Period(val km: Int, val litres: Double, val cost: Long, val day: Long
     val costPerKm get() = cost / 100.0 / km
 }
 
-// Benzyna 95 i 98 trafiają do tego samego baku. LPG ma niezależny cykl.
-fun Fuel.tankGroup() = if (this == Fuel.PB98) Fuel.PB95 else this
+// Warianty benzyny i diesla dzielą odpowiedni bak. LPG ma niezależny cykl.
+fun Fuel.tankGroup() = when (this) {
+    Fuel.PB98 -> Fuel.PB95
+    Fuel.ON_PLUS -> Fuel.ON
+    else -> this
+}
 fun List<Fill>.forTank(car: Car, fuel: Fuel) =
     filter { it.car == car.id && it.fuel.tankGroup() == fuel.tankGroup() }
 

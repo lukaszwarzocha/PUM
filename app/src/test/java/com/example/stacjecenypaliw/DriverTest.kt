@@ -48,6 +48,14 @@ class DriverTest {
         assertTrue(periods(data.forTank(car, Fuel.LPG)).isEmpty())
     }
 
+    @Test fun dieselIOnPlusMajaWspolnyBak() {
+        val diesel = car.copy(fuels = listOf(Fuel.ON, Fuel.ON_PLUS))
+        val data = listOf(first.copy(fuel = Fuel.ON), partial.copy(fuel = Fuel.ON_PLUS), last.copy(fuel = Fuel.ON))
+        assertEquals(data, data.forTank(diesel, Fuel.ON_PLUS))
+        assertEquals(8.0, periods(data.forTank(diesel, Fuel.ON)).single().consumption, 0.001)
+        assertTrue(data.forTank(diesel, Fuel.PB95).isEmpty())
+    }
+
     @Test fun miesiacObejmujeWszystkiePaliwaAleTylkoJednoAuto() {
         val fills = listOf(first, partial.copy(fuel = Fuel.LPG), last.copy(car = "2"),
             last.copy(day = day.withDayOfMonth(1).minusDays(1).toEpochDay()),

@@ -26,8 +26,8 @@ android {
         applicationId = "com.example.stacjecenypaliw"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.5.1"
         manifestPlaceholders["mapsKey"] = mapsKey
         manifestPlaceholders["pumLabel"] = "@string/app_name"
         buildConfigField("String", "LOCAL_HOST", "\"10.0.2.2\"")
@@ -38,8 +38,9 @@ android {
     buildTypes {
         debug {
             if (wifi) {
-                applicationIdSuffix = ".wifi"
-                manifestPlaceholders["pumLabel"] = "PUM Wi-Fi"
+                val separate = providers.gradleProperty("wifiSeparate").orNull == "true"
+                applicationIdSuffix = if (separate) ".wifi.plus" else ".wifi"
+                manifestPlaceholders["pumLabel"] = if (separate) "PUM Wi-Fi ON+" else "PUM Wi-Fi"
                 buildConfigField("String", "LOCAL_HOST", "\"127.0.0.1\"")
             }
             val useEmulators = wifi || providers.gradleProperty("firebaseEmulators").orNull == "true"

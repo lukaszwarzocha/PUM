@@ -39,6 +39,18 @@ test('Ceny i brak LPG',()=>{
   assert.throws(()=>prices({PB95:0,ON:655},true));
   assert.deepEqual(prices({PB95:638,ON:655},true),{PB95:638,ON:655});
 });
+test('PB98 i ON+ można wpisać niezależnie, także na stacji bez LPG',()=>{
+  for(const extra of [{},{PB98:689},{ON_PLUS:690},{PB98:689,ON_PLUS:690}]) {
+    const base={PB95:638,ON:655,...extra};
+    assert.deepEqual(prices(base,true),base);
+    const all={...base,LPG:309};
+    assert.deepEqual(prices(all,false),all);
+  }
+  assert.throws(()=>prices({PB95:638,ON_PLUS:690},true));
+  for(const ON_PLUS of [0,-5,10000,6.99,"690"]) {
+    assert.throws(()=>prices({PB95:638,ON:655,ON_PLUS},true),/ON[+]/);
+  }
+});
 test('Północ w Polsce zimą i latem',()=>{
   assert.equal(dayOf(new Date("2026-12-10T23:00:00Z")),"2026-12-11");
   assert.equal(dayOf(new Date("2026-07-10T22:00:00Z")),"2026-07-11");
@@ -48,9 +60,10 @@ test('Wpisy, uprawnienia, potwierdzenia i oceny',async()=>{
   const report={action:'price',prices:{PB95:638,ON:655,LPG:300},day:dayOf(new Date())};
   await assert.rejects(send(null,report));
   await assert.rejects(send('a',{...report,day:"2020-01-01"}));
-  await send('a',report);
+  await send('a',{...report,prices:{...report.prices,ON_PLUS:690}});
   await assert.rejects(send('a',report));
   const station=()=>docs.get('stations/w1');
+  assert.equal(station().prices.ON_PLUS,690);
   const vote={action:'vote',revision:station().revision,vote:'confirm'};
   await assert.rejects(send('a',vote));
   await send('b',vote);
@@ -59,6 +72,8 @@ test('Wpisy, uprawnienia, potwierdzenia i oceny',async()=>{
   await send('a',{...report,revision:vote.revision,noLpg:true});
   assert.equal(station().confirmations,0);
   assert.equal(station().prices.LPG,undefined);
+  assert.equal(station().prices.ON_PLUS,undefined);
+  assert.equal(station().prices.ON,655);
   await assert.rejects(send('c',vote));
   await send('c',{...vote,revision:station().revision,vote:'error'});
   assert.equal(docs.get('stationState/w1').errors,1);

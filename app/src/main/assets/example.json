@@ -1,6 +1,6 @@
 {
   "w304699836": {
-    "prices": {"PB95":638,"PB98":686,"ON":652,"LPG":309},
+    "prices": {"PB95":638,"PB98":686,"ON":652,"ON_PLUS":682,"LPG":309},
     "author": "Marek_K", "updatedAt": "2026-12-06T07:40:00Z", "confirmations": 3,
     "ratings": {
       "service": 4.5, "cleanliness": 4.0, "queues": 3.5, "count": 112,
@@ -11,7 +11,7 @@
     }
   },
   "n2961772213": {
-    "prices": {"PB95":629,"PB98":685,"ON":649,"LPG":305},
+    "prices": {"PB95":629,"PB98":685,"ON":649,"ON_PLUS":689,"LPG":305},
     "author": "Ania_W", "updatedAt": "2026-12-06T09:05:00Z", "confirmations": 2,
     "ratings": {"service":4.3,"cleanliness":4.8,"queues":4.1,"count":26}
   },
@@ -20,7 +20,7 @@
     "author": "Tomek92", "updatedAt": "2026-12-05T16:30:00Z", "confirmations": 5
   },
   "w347970038": {
-    "prices": {"PB95":659,"ON":663,"LPG":311},
+    "prices": {"PB95":659,"ON":663,"ON_PLUS":697,"LPG":311},
     "author": "Ola_14", "updatedAt": "2026-12-06T10:22:00Z", "confirmations": 1
   },
   "w203776647": {

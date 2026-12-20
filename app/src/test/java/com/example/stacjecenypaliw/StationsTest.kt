@@ -21,6 +21,17 @@ class StationsTest {
         sort: Sort = Sort.PRICE, origin: Coordinates? = null
     ) = searchStations(listOf(c, b, a), query, fuel, sort, origin).map { it.station.id }
 
+    @Test fun onPlusMaOsobnaCeneIFiltr() {
+        val fields = mapOf("author" to "Marek_K", "prices" to mapOf("ON" to 660L, "ON_PLUS" to 689L))
+        val station = requireNotNull(mergeStation(b.id, b, fields, time))
+        assertEquals(660, station.price(Fuel.ON))
+        assertEquals(689, station.price(Fuel.ON_PLUS))
+        assertNull(a.price(Fuel.ON_PLUS))
+        val byPremium = searchStations(listOf(a, station), "", Fuel.ON_PLUS, Sort.PRICE, null)
+        assertEquals("b", byPremium.first().station.id)
+        assertEquals(listOf(Fuel.PB98, Fuel.ON_PLUS), Fuel.entries.filter { it.optionalPrice })
+    }
+
     @Test fun szukaniePoMiescieNazwieIAdresie() {
         assertEquals(listOf("a"), ids(" RZESZOW, 12   orl "))
         assertEquals(listOf("b"), ids("glowna ŁÓDŹ"))

@@ -13,7 +13,7 @@ Rejestrację obsługuje Firebase Authentication. Wpisy społecznościowe zapisuj
 | Functions | 5001 | Obsługa zgłoszeń przez funkcję `community`. |
 | Emulator UI | 4000 | [Panel testowy na komputerze](http://127.0.0.1:4000/). |
 
-Wariant debug z opcją `-PfirebaseWifi=true` ma końcówkę identyfikatora `.wifi` i korzysta z adresu `127.0.0.1` przez ADB. Opcja `-PfirebaseEmulators=true` służy do testów na wirtualnym telefonie z adresem komputera `10.0.2.2`. Lokalna aplikacja wysyła żądanie zgodne z protokołem callable do `demo-pum/us-central1/community` z tokenem użytkownika. W chmurze korzysta z SDK Functions.
+Wariant debug z opcją `-PfirebaseWifi=true` ma końcówkę identyfikatora `.wifi` i korzysta z adresu `127.0.0.1` przez ADB. Dodatkowy parametr `-PwifiSeparate=true` zmienia końcówkę na `.wifi.plus`, co pozwala zainstalować osobno wydanie **PUM Wi-Fi ON+**. Opcja `-PfirebaseEmulators=true` służy do testów na wirtualnym telefonie z adresem komputera `10.0.2.2`. Lokalna aplikacja wysyła żądanie zgodne z protokołem callable do `demo-pum/us-central1/community` z tokenem użytkownika. W chmurze korzysta z SDK Functions.
 
 ## Własny projekt Firebase
 
@@ -42,12 +42,14 @@ Przykład struktury do sprawdzenia na danych testowych przedstawia tabela.
 
 | Pole | Typ Firestore | Znaczenie |
 |---|---|---|
-| prices | map | Pola liczbowe w **groszach za litr**, np. PB95 = 638, ON = 652, LPG = 309. Obsługiwane jest też PB98. |
+| prices | map | Pola liczbowe w **groszach za litr**, np. PB95 = 638, ON = 652, LPG = 309. Opcjonalne pola to `PB98` i `ON_PLUS` (Diesel ON+). |
 | updatedAt | timestamp | Czas zgłoszenia. Przy braku poprawnej daty aplikacja pomija ceny. |
 | author | string | Publiczny pseudonim, np. Marek_K. |
 | confirmations | number | Liczba potwierdzeń, np. 3. |
 | unavailable | array | Opcjonalna lista paliw, których nie ma, np. LPG. |
 | ratings | map | Opcjonalne średnie service, cleanliness, queues od 1 do 5 i licznik count. Pole comments może zawierać listę map z author, stars i text. |
+
+Ceny są niezależne. Przykładowo 6,21 zł/l za zwykły olej napędowy i 6,89 zł/l za ON+ to `"ON": 621` i `"ON_PLUS": 689`. Funkcja `community` zastępuje cały cennik. Wyczyszczenie pola opcjonalnego przy edycji usuwa jego cenę. Starsze wpisy bez `ON_PLUS` działają bez migracji.
 
 Dla stacji spoza katalogu dodaj pola `name` (string), `lat`, `lon` (number) oraz opcjonalne
 `city` i `street` (string). Nie umieszczaj adresów e-mail ani prywatnych danych w publicznych

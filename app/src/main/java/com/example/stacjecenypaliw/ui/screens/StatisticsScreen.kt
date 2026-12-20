@@ -113,7 +113,7 @@ fun StatisticsScreen(
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 tanks.forEach { fuel ->
                     FilterChip(selected = fuel.tankGroup() == tank.tankGroup(), onClick = { tank = fuel },
-                        label = { Text(if (fuel.tankGroup() == Fuel.PB95) "Benzyna" else fuel.label) })
+                        label = { Text(if (fuel.tankGroup() == Fuel.PB95) "Benzyna" else fuel.tankGroup().label) })
                 }
             }
         }

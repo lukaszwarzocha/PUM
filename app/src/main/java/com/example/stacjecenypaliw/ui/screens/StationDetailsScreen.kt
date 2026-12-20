@@ -131,7 +131,7 @@ fun StationDetailsScreen(
         ) {
             Text(station.address + (origin?.let { "  ·  ok. ${it.distanceKm(station.point).distanceLabel()}" } ?: ""))
             SourceLabel(source)
-            val order = listOf(Fuel.PB95, Fuel.ON, Fuel.LPG, Fuel.PB98)
+            val order = listOf(Fuel.PB95, Fuel.ON, Fuel.PB98, Fuel.ON_PLUS, Fuel.LPG)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 order.chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

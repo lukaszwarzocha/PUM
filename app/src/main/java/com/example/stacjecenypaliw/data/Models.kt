@@ -4,8 +4,12 @@ enum class ThemeMode(val label: String) {
     LIGHT("Jasny"), DARK("Ciemny"), SYSTEM("Systemowy")
 }
 
-enum class Fuel(val label: String) {
-    PB95("Benzyna 95"), PB98("Benzyna 98"), ON("Diesel"), LPG("LPG")
+enum class Fuel(val label: String, val optionalPrice: Boolean = false) {
+    PB95("Benzyna 95"),
+    PB98("Benzyna 98", optionalPrice = true),
+    ON("Diesel"),
+    ON_PLUS("Diesel ON+", optionalPrice = true),
+    LPG("LPG")
 }
 
 data class AppSettings(

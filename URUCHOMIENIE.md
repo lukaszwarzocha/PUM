@@ -2,6 +2,12 @@
 
 Instrukcja dla Windows i PowerShell. Otwórz w Android Studio folder `PUM`, w którym są `gradlew.bat` i `firebase.json`. Wykonuj polecenia w tym folderze. Jeśli dopiero pobierasz projekt, zacznij od [przygotowania środowiska](#przygotowanie).
 
+## Aktualizacja do wersji z ON+
+
+Zatrzymaj poprzednie emulatory Firebase i skopiuj zawartość nowego folderu `PUM` do folderu projektu. Zachowaj `.git`, `.firebase`, `local.properties` oraz własny `app/google-services.json`, jeśli go masz. Przy ponownym uruchomieniu użyj nowego projektu. Stary plik `functions/index.js` pomija cenę ON+ przy zapisie.
+
+Gotowa aplikacja **PUM Wi-Fi ON+** instaluje się obok poprzedniej wersji Wi-Fi. Zaloguj się ponownie. Obie wersje korzystają z tych samych kont i cen, jeśli łączysz się z zachowaną bazą Firebase. Ustawienia, auta, tankowania i terminy pozostają w tej aplikacji, w której je utworzono. Nie usuwaj poprzedniej wersji, jeśli chcesz zachować jej dane.
+
 ## Szybki start na telefonie po Wi-Fi
 
 1. **Uruchom lokalny Firebase** w pierwszym terminalu i zostaw go otwartego. Jeśli usługi już działają, przejdź do punktu 2.
@@ -13,7 +19,7 @@ Instrukcja dla Windows i PowerShell. Otwórz w Android Studio folder `PUM`, w kt
 2. Poczekaj na `All emulators ready`. W tabeli powinny być widoczne Authentication, Firestore i Functions. Otwórz [panel Firebase](http://127.0.0.1:4000/). Jeśli baza jest pusta, możesz [wczytać przykładowe ceny](#dane-testowe).
 3. Połącz telefon i komputer z tą samą zaufaną siecią Wi-Fi. Włącz na telefonie **Debugowanie bezprzewodowe**. Sprawdź, czy Android Studio widzi telefon. Zatrzymaj wirtualny telefon i odłącz pozostałe urządzenia ADB.
 4. **Połącz aplikację z komputerem**. Jeśli masz osobny pakiet Wi-Fi, uruchom na komputerze `Polacz-PUM.cmd` z rozpakowanego folderu. Skrypt sprawdza usługi, przekierowuje porty i otwiera aplikację. Jeśli masz tylko repozytorium, wybierz [uruchomienie ze źródeł](#ze-zrodel).
-5. Zaloguj się do **PUM Wi-Fi** albo załóż konto testowe. Używaj fikcyjnych danych. Podczas testu pozostaw włączony komputer, lokalny Firebase i połączenie ADB.
+5. Zaloguj się do **PUM Wi-Fi ON+** (własna kompilacja domyślnie ma nazwę **PUM Wi-Fi**) albo załóż konto testowe. Używaj fikcyjnych danych. Podczas testu pozostaw włączony komputer, lokalny Firebase i połączenie ADB.
 
 ### Jak zachować konta i ceny do następnego uruchomienia
 
@@ -70,8 +76,8 @@ Skrypt zapisuje dziewięć przykładowych dokumentów stacji. Ponowne uruchomien
 ### Parowanie i gotowy pakiet Wi-Fi
 
 1. Na telefonie z Androidem 11 lub nowszym włącz **Opcje programistyczne → Debugowanie bezprzewodowe**. W Android Studio wybierz **Pair Devices Using Wi-Fi**. Sparuj urządzenie kodem QR lub kodem parowania. Jeśli telefon jest już połączony, pomiń parowanie.
-2. Rozpakuj osobny pakiet `PUM-WiFi-0.5.0.zip` poza repozytorium. Zostaw plik `Polacz-PUM.cmd` i dołączone APK w jednym folderze.
-3. Uruchom skrypt. Gdy Xiaomi blokuje instalację z komputera, otwórz dołączony plik `PUM-0.5.0-wifi.apk` na telefonie, zaakceptuj aktualizację i uruchom skrypt jeszcze raz. Zachowaj obecną instalację i jej dane.
+2. Rozpakuj osobny pakiet `PUM-WiFi-0.5.1.zip` poza repozytorium. Zostaw plik `Polacz-PUM.cmd` i dołączone APK w jednym folderze.
+3. Uruchom skrypt. Gdy Xiaomi blokuje instalację z komputera, otwórz dołączony plik `PUM-0.5.1-wifi.apk` na telefonie, potwierdź instalację i uruchom skrypt jeszcze raz.
 4. Po utracie połączenia sprawdź listę urządzeń w Android Studio i ponownie uruchom skrypt. Nie musisz za każdym razem instalować aplikacji.
 
 <a id="ze-zrodel"></a>
@@ -99,7 +105,7 @@ Przy pierwszej instalacji lub po zmianie kodu zbuduj i zainstaluj aplikację. Ot
 .\gradlew.bat -PfirebaseWifi=true installDebug
 ```
 
-Po ponownym połączeniu wystarczy przywrócić przekierowania i uruchomić aplikację. Wariant Wi-Fi ma identyfikator `com.example.stacjecenypaliw.wifi`. Gotowe APK i lokalna kompilacja mogą mieć różne podpisy. Przy konflikcie podpisów pozostań przy dotychczasowym źródle aktualizacji. Odinstalowanie usuwa lokalne auta, tankowania i terminy.
+Po ponownym połączeniu wystarczy przywrócić przekierowania i uruchomić aplikację. Wariant Wi-Fi ma identyfikator `com.example.stacjecenypaliw.wifi`. Gotowy pakiet ON+ ma identyfikator `com.example.stacjecenypaliw.wifi.plus` i podpis inny niż lokalna kompilacja. Opcja `-PwifiSeparate=true` razem z `-PfirebaseWifi=true` wybiera ten drugi identyfikator. Przy konflikcie podpisów pozostań przy dotychczasowym źródle aktualizacji. Odinstalowanie usuwa lokalne auta, tankowania i terminy.
 
 ## Pozostałe warianty
 
@@ -109,13 +115,13 @@ Po ponownym połączeniu wystarczy przywrócić przekierowania i uruchomić apli
 | Demo bez serwera | Bez `app/google-services.json` uruchom zwykły wariant debug przyciskiem Run lub poleceniem `.\gradlew.bat installDebug`. Wybierz przeglądanie mapy lub profil testowy kierowcy. |
 | Własny projekt w chmurze | Konfigurację kont, bazy i funkcji opisuje [FIREBASE.md](FIREBASE.md). |
 
-Zwykły przycisk Run bez dodatkowych właściwości Gradle uruchamia aplikację **Stacje i Ceny Paliw**. Do testów przez przekierowania ADB otwieraj **PUM Wi-Fi**.
+Zwykły przycisk Run bez dodatkowych właściwości Gradle uruchamia aplikację **Stacje i Ceny Paliw**. Do testów przez przekierowania ADB otwieraj **PUM Wi-Fi ON+** z paczki lub **PUM Wi-Fi** z własnej kompilacji.
 
 ## Sprawdzenie zapisu ceny
 
 1. Zaloguj się i wybierz **Ceny** lub **Zaktualizuj cenę** na karcie stacji.
-2. Wpisz ceny benzyny 95, diesla i LPG. Jeśli stacja nie oferuje LPG, zaznacz odpowiednią opcję. Wybierz **Dodaj cenę**.
-3. Sprawdź cenę wybranego paliwa na mapie, a następnie **Profil → Moja aktywność → Wpisy**. W Firestore możesz sprawdzić dokument stacji. Kwoty w polu `prices` są zapisane w groszach, więc 6,19 zł odpowiada wartości `619`.
+2. Wpisz ceny benzyny 95, diesla i LPG. Jeśli stacja nie oferuje LPG, zaznacz odpowiednią opcję. Ostatni wiersz ma dwa niezależne pola. Zostaw **Benzyna 98** puste, a w **Diesel ON+** wpisz np. `6,89`. Wybierz **Dodaj cenę**.
+3. Sprawdź cenę wybranego paliwa na mapie, a następnie **Profil → Moja aktywność → Wpisy**. W Firestore możesz sprawdzić dokument stacji. Przy cenie 6,89 zł/l zobaczysz `prices.ON_PLUS` równe `689`. W ustawieniach mapy zaznacz **Diesel ON+** i wybierz filtr. Otwórz ponownie formularz na tej samej stacji i sprawdź obie ceny diesla.
 4. Jeśli po około 12 sekundach zabraknie potwierdzenia, sprawdź historię i log Functions przed ponowieniem. Serwer mógł zapisać cenę mimo braku odpowiedzi.
 
 ## Najczęstsze problemy
@@ -135,7 +141,7 @@ Zwykły przycisk Run bez dodatkowych właściwości Gradle uruchamia aplikację 
 Testy jednostkowe, budowanie APK i Android Lint dla wariantu telefonu można uruchomić bez podłączania urządzenia.
 
 ```powershell
-.\gradlew.bat -PfirebaseWifi=true testDebugUnitTest assembleDebug lintDebug
+.\gradlew.bat -PfirebaseWifi=true -PwifiSeparate=true testDebugUnitTest assembleDebug lintDebug
 npx.cmd --yes node@22 --test functions/community.test.js
 ```
 

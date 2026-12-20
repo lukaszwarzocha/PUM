@@ -23,9 +23,10 @@ function prices(input,noGas) {
     check(number(input.LPG),"Podaj cenę LPG albo zaznacz brak LPG.");
     out.LPG=input.LPG;
   }
-  if(input.PB98!=null) {
-    check(number(input.PB98),"Sprawdź cenę benzyny 98.");
-    out.PB98=input.PB98;
+  for(const [key,label] of [["PB98","benzyny 98"],["ON_PLUS","diesla ON+"]]) {
+    if(input[key]==null) continue;
+    check(number(input[key]),"Sprawdź cenę "+label+".");
+    out[key]=input[key];
   }
   return out;
 }
@@ -73,7 +74,7 @@ exports.community=onCall({region:"us-central1"},async request=>{
         tx.delete(publicPhoto);
       }
       tx.set(privateState,{owner:uid,revision:key,errors:0},{merge:true});
-      // Zastąp cały cennik, aby nie pozostała poprzednia cena LPG lub PB98.
+      // Zastąp cały cennik, aby usunąć ceny pominięte w nowym wpisie.
       tx.set(station,report,{mergeFields:Object.keys(report)});
     }else if(d.action==="vote"){
       const state=(await tx.get(privateState)).data();
