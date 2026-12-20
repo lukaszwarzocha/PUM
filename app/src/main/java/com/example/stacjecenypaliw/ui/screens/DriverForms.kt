@@ -103,7 +103,7 @@ fun FillForm(car: Car, data: Garage, user: String?, back: () -> Unit, save: (Fil
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var confirm by remember { mutableStateOf<String?>(null) }
     val paid = parseGrosze(amount, amount = true)
-    val unit = parseGrosze(price)
+    val unit = parseGrosze(price)?.takeIf(::isPlausiblePrice)
     val odometer = km.replace(" ", "").toIntOrNull()?.takeIf { it in 0..9999999 }
     val record = if (paid != null && unit != null && odometer != null)
         Fill(car.id, fuel, paid, unit, odometer, full) else null
@@ -114,7 +114,7 @@ fun FillForm(car: Car, data: Garage, user: String?, back: () -> Unit, save: (Fil
     }
     fun submit() {
         error = when {
-            record == null -> "Podaj dodatnią kwotę, cenę za litr i stan licznika w km."
+            record == null -> "Podaj dodatnią kwotę, cenę za litr (od 1,00 do 20,00 zł) i stan licznika w km."
             last != null && record.km < last.km -> "Licznik nie może być niższy niż ${last.km} km."
             history.lastOrNull()?.km == record.km -> "Dla tego zbiornika podaj wyższy przebieg."
             else -> null
