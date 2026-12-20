@@ -1,6 +1,8 @@
 package com.example.stacjecenypaliw.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -12,7 +14,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun BackTitle(title: String, back: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = back) { Text("← Wróć") }
+        IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Wróć") }
         Text(title, style = MaterialTheme.typography.titleMedium)
     }
 }

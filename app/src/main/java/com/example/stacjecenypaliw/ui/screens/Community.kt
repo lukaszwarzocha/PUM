@@ -216,6 +216,7 @@ fun EntryForm(station: Station, user: String, back: () -> Unit, done: () -> Unit
         for(f in Fuel.entries) {
             val text=prices[f].orEmpty()
             if((f==Fuel.LPG && noGas)||(f.optionalPrice && text.isBlank()))continue
+            if(text.isBlank()) { error="Uzupełnij wszystkie wymagane pola cen.";return }
             val value=parseGrosze(text)
             if(value==null) { error="Sprawdź pole "+f.label+". Wpisz np. 6,38.";return }
             if(!isPlausiblePrice(value)) { error=f.label+": cena musi mieścić się między 1,00 a 20,00 zł/l.";return }
