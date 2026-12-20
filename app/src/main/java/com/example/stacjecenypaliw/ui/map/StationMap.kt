@@ -1,7 +1,12 @@
 package com.example.stacjecenypaliw.ui.map
 
-import android.graphics.*
-import android.view.MotionEvent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -15,24 +20,34 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.stacjecenypaliw.Camera
 import com.example.stacjecenypaliw.Filters
 import com.example.stacjecenypaliw.data.*
-import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.CustomZoomButtonsController
-import org.osmdroid.views.MapView
-import org.osmdroid.views.Projection
-import org.osmdroid.views.overlay.Overlay
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.Point
 
-private fun Coordinates.geo() = GeoPoint(lat, lon)
+// Wektorowe kafle i style: OpenFreeMap (dane OpenStreetMap, schemat OpenMapTiles), bez klucza API.
+// Opis źródeł pokazuje przycisk „i” na mapie, MapLibre dodaje go automatycznie.
+private const val STYLE_LIGHT = "https://tiles.openfreemap.org/styles/liberty"
+private const val STYLE_DARK = "https://tiles.openfreemap.org/styles/dark"
+
+private const val STATIONS = "stations-src"
+private const val POSITION = "position-src"
+
+// Poprzednia mapa miała kafle 256 px, MapLibre 512 px, więc poziom przybliżenia jest o 1 mniejszy.
+private const val ZOOM_SHIFT = 1.0
+
+private class Palette(val primary: Int, val onPrimary: Int, val surface: Int, val onSurface: Int)
 
 @Composable
 fun StationMap(
@@ -48,192 +63,177 @@ fun StationMap(
 ) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.surface.luminance() < 0.5f
+    val density = context.resources.displayMetrics.density
+    val currentRows by rememberUpdatedState(rows)
     val select by rememberUpdatedState(onSelect)
     val save by rememberUpdatedState(onCamera)
-    val overlay = remember(context) { PriceOverlay(context.resources.displayMetrics.density) { select(it) } }
-    val map = remember(context) {
-        val baseDir = File(context.cacheDir, "osm")
-        Configuration.getInstance().apply {
-            userAgentValue = "Tankoo/0.5 (https://github.com/lukaszwarzocha/PUM)"
-            osmdroidBasePath = baseDir
-            osmdroidTileCache = File(baseDir, "tiles").apply { mkdirs() }
-        }
-        CityMapView(context).apply {
-            setDestroyMode(false)
-            setTileSource(TileSourceFactory.MAPNIK)
-            setTilesScaledToDpi(true)
-            setMultiTouchControls(true)
-            setHorizontalMapRepetitionEnabled(false)
-            setVerticalMapRepetitionEnabled(false)
-            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-            minZoomLevel = 5.0
-            maxZoomLevel = 19.0
-            controller.setZoom(initial.zoom)
-            setExpectedCenter(initial.center.geo())
-            overlays.add(overlay)
+
+    val view = remember(context) {
+        MapLibre.getInstance(context.applicationContext)
+        MapView(context).apply {
             contentDescription = "Mapa stacji. Wybierz widok listy, aby przeglądać wszystkie wyniki."
         }
     }
+    var map by remember(view) { mutableStateOf<MapLibreMap?>(null) }
+    var style by remember(view) { mutableStateOf<Style?>(null) }
 
-    LaunchedEffect(map) {
-        if (map.poland == null) {
-            map.poland = withContext(Dispatchers.IO) { PolandMap.load(context.assets) }
-            map.invalidate()
-        }
-    }
-    LaunchedEffect(map) {
-        map.plan = withContext(Dispatchers.IO) {
-            context.assets.open("rzeszow.webp").use { BitmapFactory.decodeStream(it) }
-        }
-        map.invalidate()
-    }
-    DisposableEffect(map, owner) {
+    DisposableEffect(view, owner) {
+        var started = false
+        var resumed = false
+        var created = false
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> map.onResume()
-                Lifecycle.Event.ON_PAUSE -> map.onPause()
+                Lifecycle.Event.ON_CREATE -> if (!created) { created = true; view.onCreate(null) }
+                Lifecycle.Event.ON_START -> if (!started) { started = true; view.onStart() }
+                Lifecycle.Event.ON_RESUME -> if (!resumed) { resumed = true; view.onResume() }
+                Lifecycle.Event.ON_PAUSE -> if (resumed) { resumed = false; view.onPause() }
+                Lifecycle.Event.ON_STOP -> if (started) { started = false; view.onStop() }
                 else -> Unit
             }
         }
         owner.lifecycle.addObserver(observer)
         onDispose {
             owner.lifecycle.removeObserver(observer)
-            val center = map.mapCenter
-            save(Camera(Coordinates(center.latitude, center.longitude), map.zoomLevelDouble))
-            map.onPause()
-            map.onDetach()
+            map?.cameraPosition?.let { cam ->
+                cam.target?.let { save(Camera(Coordinates(it.latitude, it.longitude), cam.zoom + ZOOM_SHIFT)) }
+            }
+            if (resumed) view.onPause()
+            if (started) view.onStop()
+            if (created) view.onDestroy()
         }
     }
+
+    LaunchedEffect(view) {
+        view.getMapAsync { m ->
+            m.uiSettings.apply {
+                isRotateGesturesEnabled = false
+                isTiltGesturesEnabled = false
+                isCompassEnabled = false
+            }
+            m.setMinZoomPreference(4.0)
+            m.setMaxZoomPreference(18.5)
+            m.cameraPosition = CameraPosition.Builder()
+                .target(LatLng(initial.center.lat, initial.center.lon))
+                .zoom(initial.zoom - ZOOM_SHIFT)
+                .build()
+            m.addOnMapClickListener { point ->
+                val screen = m.projection.toScreenLocation(point)
+                val r = 22f * density
+                val hit = m.queryRenderedFeatures(
+                    RectF(screen.x - r, screen.y - r, screen.x + r, screen.y + r), "selected", "stations"
+                ).firstOrNull()?.getStringProperty("id")
+                select(currentRows.firstOrNull { it.station.id == hit }?.station)
+                true
+            }
+            map = m
+        }
+    }
+
+    // Styl wczytuje się od nowa przy zmianie motywu, wtedy warstwy trzeba dodać ponownie.
+    LaunchedEffect(map, dark) {
+        val m = map ?: return@LaunchedEffect
+        style = null
+        m.setStyle(Style.Builder().fromUri(if (dark) STYLE_DARK else STYLE_LIGHT)) { loaded ->
+            loaded.addSource(GeoJsonSource(STATIONS, FeatureCollection.fromFeatures(emptyList<Feature>())))
+            loaded.addSource(GeoJsonSource(POSITION, FeatureCollection.fromFeatures(emptyList<Feature>())))
+            // Pierwszeństwo przy nakładaniu mają zaznaczona stacja, potem znaczniki z ceną.
+            loaded.addLayer(
+                SymbolLayer("stations", STATIONS).withProperties(
+                    PropertyFactory.iconImage(Expression.get("icon")),
+                    PropertyFactory.iconAllowOverlap(false),
+                    PropertyFactory.iconIgnorePlacement(false),
+                    PropertyFactory.iconPadding(3f),
+                    PropertyFactory.symbolSortKey(Expression.get("rank"))
+                ).withFilter(Expression.eq(Expression.get("sel"), Expression.literal(0)))
+            )
+            loaded.addLayer(
+                SymbolLayer("selected", STATIONS).withProperties(
+                    PropertyFactory.iconImage(Expression.get("icon")),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true)
+                ).withFilter(Expression.eq(Expression.get("sel"), Expression.literal(1)))
+            )
+            loaded.addLayer(
+                CircleLayer("position", POSITION).withProperties(
+                    PropertyFactory.circleRadius(7f),
+                    PropertyFactory.circleColor(Color.rgb(27, 105, 220)),
+                    PropertyFactory.circleStrokeColor(Color.WHITE),
+                    PropertyFactory.circleStrokeWidth(2.5f)
+                )
+            )
+            style = loaded
+        }
+    }
+
     LaunchedEffect(focus, map) {
-        if (focus != null) {
-            map.controller.setZoom(focus.zoom)
-            map.setExpectedCenter(focus.center.geo())
-            map.invalidate()
+        val m = map
+        if (focus != null && m != null) {
+            m.moveCamera(
+                CameraUpdateFactory.newLatLngZoom(
+                    LatLng(focus.center.lat, focus.center.lon), focus.zoom - ZOOM_SHIFT
+                )
+            )
             onFocused()
         }
     }
-    val scheme = MaterialTheme.colorScheme
-    val pins = remember(rows, filters.fuel, selected) {
-        // Pierwszeństwo przy nakładaniu mają zaznaczona stacja i znaczniki z cenami.
-        rows.map {
-            val station = it.station
-            Pin(station, station.point.geo(), station.price(filters.fuel)?.priceLabel(), station.id == selected)
-        }.sortedBy { if (it.selected) 0 else if (it.label != null) 1 else 2 }
-    }
-    val daylight = remember {
-        ColorMatrixColorFilter(ColorMatrix().apply {
-            setSaturation(0.65f)
-            postConcat(ColorMatrix(floatArrayOf(
-                .91f,0f,0f,0f,19f,
-                0f,.93f,0f,0f,17f,
-                0f,0f,.95f,0f,16f,
-                0f,0f,0f,1f,0f
-            )))
-        })
-    }
-    var offerRetry by remember(map) { mutableStateOf(false) }
-    LaunchedEffect(map.incomplete) {
-        if (map.incomplete) delay(3000)
-        offerRetry = map.incomplete
-    }
-    Box(modifier) {
-        AndroidView(factory = { map }, modifier = Modifier.fillMaxSize(), update = {
-            it.setPalette(scheme.surface.luminance() < 0.5f, daylight)
-            it.overlayManager.tilesOverlay.apply {
-                loadingBackgroundColor = Color.TRANSPARENT
-                loadingLineColor = Color.TRANSPARENT
-            }
-            overlay.pins = pins
-            overlay.position = filters.origin?.geo()
-            overlay.primary = scheme.primary.toArgb()
-            overlay.onPrimary = scheme.onPrimary.toArgb()
-            overlay.background = scheme.surface.toArgb()
-            overlay.foreground = scheme.onSurface.toArgb()
-            it.invalidate()
-        })
-        if (offerRetry) {
-            Surface(onClick = { map.invalidate() },
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 25.dp),
-                shape = MaterialTheme.shapes.large, tonalElevation = 3.dp, shadowElevation = 2.dp) {
-                Text("Plan uproszczony • Odśwież", style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp))
+
+    val palette = Palette(scheme.primary.toArgb(), scheme.onPrimary.toArgb(), scheme.surface.toArgb(), scheme.onSurface.toArgb())
+    LaunchedEffect(style, rows, filters.fuel, selected, filters.origin, palette.primary, palette.surface) {
+        val loaded = style ?: return@LaunchedEffect
+        val features = ArrayList<Feature>(rows.size)
+        for (row in rows) {
+            val station = row.station
+            val label = station.price(filters.fuel)?.priceLabel()
+            val isSelected = station.id == selected
+            val icon = "pin:" + (label ?: if (isSelected) "-" else "") + ":" + isSelected
+            if (loaded.getImage(icon) == null) loaded.addImage(icon, pin(density, label, isSelected, palette))
+            features += Feature.fromGeometry(Point.fromLngLat(station.point.lon, station.point.lat)).apply {
+                addStringProperty("id", station.id)
+                addStringProperty("icon", icon)
+                addNumberProperty("rank", if (isSelected) 0 else if (label != null) 1 else 2)
+                addNumberProperty("sel", if (isSelected) 1 else 0)
             }
         }
+        loaded.getSourceAs<GeoJsonSource>(STATIONS)?.setGeoJson(FeatureCollection.fromFeatures(features))
+        val here = filters.origin?.let {
+            listOf(Feature.fromGeometry(Point.fromLngLat(it.lon, it.lat)))
+        }.orEmpty()
+        loaded.getSourceAs<GeoJsonSource>(POSITION)?.setGeoJson(FeatureCollection.fromFeatures(here))
     }
+
+    AndroidView(factory = { view }, modifier = modifier.fillMaxSize())
 }
 
-private data class Pin(val station: Station, val geo: GeoPoint, val label: String?, val selected: Boolean)
-
-// Jedna warstwa zamiast osobnego widoku Androida dla każdej stacji.
-private class PriceOverlay(
-    private val dp: Float,
-    private val select: (Station?) -> Unit
-) : Overlay() {
-    var pins: List<Pin> = emptyList()
-    var position: GeoPoint? = null
-    var primary = Color.BLACK
-    var onPrimary = Color.WHITE
-    var background = Color.WHITE
-    var foreground = Color.BLACK
-
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+// Znacznik: pigułka z ceną albo mała kropka, gdy stacja nie ma ceny wybranego paliwa.
+private fun pin(density: Float, label: String?, selected: Boolean, c: Palette): Bitmap {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.DEFAULT_BOLD
-        textSize = 13f * dp
+        textSize = 13f * density
     }
-    private val pixel = Point()
-    private val bounds = RectF()
-    private val hits = mutableListOf<Pair<RectF, Station>>()
-    private val occupied = mutableSetOf<Long>()
-
-    override fun draw(canvas: Canvas, projection: Projection) {
-        hits.clear()
-        occupied.clear()
-        val box = projection.boundingBox
-        val spacing = if (projection.zoomLevel < 11) 30f * dp else 15f * dp
-        for (pin in pins) {
-            if (pin.geo.latitude < box.latSouth || pin.geo.latitude > box.latNorth ||
-                pin.geo.longitude < box.lonWest || pin.geo.longitude > box.lonEast) continue
-            projection.toPixels(pin.geo, pixel)
-            val x = pixel.x.toFloat()
-            val y = pixel.y.toFloat()
-            val cell = (x / spacing).toLong() * 100_000 + (y / spacing).toLong()
-            if (!occupied.add(cell)) continue
-            val label = pin.label ?: if (pin.selected) "—" else null
-            val w = if (label == null) 6 * dp else paint.measureText(label) / 2 + 11 * dp
-            val h = if (label == null) 6 * dp else 15 * dp
-            bounds.set(x - w, y - h, x + w, y + h)
-            if (hits.any { RectF.intersects(it.first, bounds) }) continue
-
-            paint.color = Color.argb(55, 0, 0, 0)
-            canvas.drawRoundRect(bounds.left, bounds.top + 2 * dp, bounds.right,
-                bounds.bottom + 2 * dp, h, h, paint)
-            paint.color = if (pin.selected) background else primary
-            canvas.drawRoundRect(bounds, h, h, paint)
-            bounds.inset(1.5f * dp, 1.5f * dp)
-            paint.color = if (pin.selected) primary else background
-            canvas.drawRoundRect(bounds, h, h, paint)
-            if (label != null) {
-                paint.color = if (pin.selected) onPrimary else foreground
-                canvas.drawText(label, x, y - (paint.ascent() + paint.descent()) / 2, paint)
-            }
-            bounds.inset(-4f * dp, -4f * dp)
-            hits.add(RectF(bounds) to pin.station)
-        }
-        position?.let {
-            projection.toPixels(it, pixel)
-            val x = pixel.x.toFloat()
-            val y = pixel.y.toFloat()
-            paint.color = Color.WHITE
-            canvas.drawCircle(x, y, 9f * dp, paint)
-            paint.color = Color.rgb(27, 105, 220)
-            canvas.drawCircle(x, y, 6.5f * dp, paint)
-        }
+    val text = label ?: if (selected) "—" else null
+    val halfW = if (text == null) 6 * density else paint.measureText(text) / 2 + 11 * density
+    val halfH = if (text == null) 6 * density else 15 * density
+    val margin = 4 * density
+    val bitmap = Bitmap.createBitmap(
+        ((halfW + margin) * 2).toInt() + 1, ((halfH + margin) * 2).toInt() + 1, Bitmap.Config.ARGB_8888
+    )
+    val canvas = Canvas(bitmap)
+    val cx = bitmap.width / 2f
+    val cy = bitmap.height / 2f
+    val box = RectF(cx - halfW, cy - halfH, cx + halfW, cy + halfH)
+    paint.color = Color.argb(55, 0, 0, 0)
+    canvas.drawRoundRect(box.left, box.top + 2 * density, box.right, box.bottom + 2 * density, halfH, halfH, paint)
+    paint.color = if (selected) c.surface else c.primary
+    canvas.drawRoundRect(box, halfH, halfH, paint)
+    box.inset(1.5f * density, 1.5f * density)
+    paint.color = if (selected) c.primary else c.surface
+    canvas.drawRoundRect(box, halfH, halfH, paint)
+    if (text != null) {
+        paint.color = if (selected) c.onPrimary else c.onSurface
+        canvas.drawText(text, cx, cy - (paint.ascent() + paint.descent()) / 2, paint)
     }
-
-    override fun onSingleTapConfirmed(e: MotionEvent, mapView: MapView): Boolean {
-        val hit = hits.firstOrNull { it.first.contains(e.x, e.y) }
-        select(hit?.second)
-        return true
-    }
+    return bitmap
 }

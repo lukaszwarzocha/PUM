@@ -12,10 +12,10 @@ import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -53,11 +53,11 @@ class FirebaseBackend private constructor(app: FirebaseApp) {
             val request = Request.Builder()
                 .url("http://$host:5001/demo-pum/us-central1/community")
                 .header("Authorization", "Bearer $token")
-                .post(RequestBody.create(MediaType.parse("application/json"), body)).build()
+                .post(body.toRequestBody("application/json".toMediaType())).build()
             localHttp.newCall(request).execute().use { reply ->
-                if (reply.code() == 404) return@use "Funkcja community jest niedostępna. Sprawdź terminal Firebase."
-                if (reply.code() == 401) return@use "Sesja wygasła. Zaloguj się ponownie."
-                val message = JSONObject(reply.body()?.string() ?: throw IOException())
+                if (reply.code == 404) return@use "Funkcja community jest niedostępna. Sprawdź terminal Firebase."
+                if (reply.code == 401) return@use "Sesja wygasła. Zaloguj się ponownie."
+                val message = JSONObject(reply.body?.string() ?: throw IOException())
                 val error = message.optJSONObject("error")
                 when {
                     error?.optString("status") == "FAILED_PRECONDITION" -> error.optString("message", "Sprawdź dane.")

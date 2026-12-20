@@ -57,7 +57,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.firebase.firestore)
     implementation(libs.coroutines.tasks)
-    implementation(libs.osmdroid)
+    implementation(libs.maplibre)
     implementation(libs.firebase.functions)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.core.ktx)

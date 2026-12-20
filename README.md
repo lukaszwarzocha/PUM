@@ -66,13 +66,13 @@ Na koncie Firebase w ustawieniach można włączyć przypomnienie o zgłoszeniu 
 
 ## Mapa
 
-Mapa korzysta z OpenStreetMap. Gdy brakuje kafli, wyświetla lokalny plan Rzeszowa lub uproszczoną mapę Polski z głównymi drogami, rzekami i nazwami miejscowości. Do pobrania nowych szczegółowych map ulic potrzebny jest internet. Przy dużym zbliżeniu na obszar bez głównych dróg należy oddalić mapę lub wybrać „Odśwież”. Wyszukiwanie stacji działa również offline. Pozycja GPS jest opcjonalna. Odległość jest liczona w linii prostej.
+Mapa korzysta z biblioteki [MapLibre](https://maplibre.org/) i wektorowego podkładu [OpenFreeMap](https://openfreemap.org/) (dane OpenStreetMap, schemat OpenMapTiles), bez klucza API. Styl mapy zmienia się razem z motywem aplikacji (jasny i ciemny). Ceny paliw wybranego typu są wyświetlane jako znaczniki na stacjach. Do pobrania map potrzebny jest internet. Wyszukiwanie stacji działa również offline. Pozycja GPS jest opcjonalna. Odległość jest liczona w linii prostej.
 
 ## Dane i licencja
 
-Android i funkcja serwerowa czytają jeden katalog `functions/catalog/stations.tsv`. Gradle dołącza ten katalog do zasobów APK. Plan `rzeszow.webp` powstał z danych OSM z [wyciągu Geofabrik](https://download.geofabrik.de/europe/poland/podkarpackie.html) z 16.12.2026.
+Android i funkcja serwerowa czytają jeden katalog `functions/catalog/stations.tsv`. Gradle dołącza ten katalog do zasobów APK.
 
-Dane stacji i podkład mapy © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+Dane stacji © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Podkład mapy © [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), dane © OpenStreetMap contributors.
 Katalog [stations.tsv](functions/catalog/stations.tsv) jest udostępniony na licencji
 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Źródłem jest publiczny
 [Overpass API](https://overpass-api.de/) z 13.12.2026 r. Wybrano obiekty `amenity=fuel` w Polsce,
@@ -83,6 +83,6 @@ Pola TSV w kolejności to identyfikator OSM z prefiksem n/w/r, szerokość, dłu
 miejscowość, ulica z numerem, znacznik przybliżenia i paliwa oznaczone jako niedostępne.
 Opis „Okolice miejscowości” oznacza lokalizację przybliżoną. Gdy w źródle brakowało adresu, w pierwszej kolejności użyto miejscowości z pobliskiego obiektu z adresem do ok. 8 km. Dla ostatnich 810 braków użyto najbliższej miejscowości z GeoNames. Nie zmieniono współrzędnych stacji ani ich identyfikatorów.
 
-W pliku `polska.bin` znajdują się uproszczone geometrie dróg i rzek © OpenStreetMap contributors z [wyciągu Polski Geofabrik](https://download.geofabrik.de/europe/poland.html) z 17.12.2026, udostępnione na [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Do podpisów i uzupełnienia katalogu stacji wykorzystano [GeoNames](https://www.geonames.org/), [zbiór PL](https://download.geonames.org/export/dump/PL.zip) z 18.12.2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Wybrano miejscowości, przeliczono ich położenie na Web Mercator i ustalono widoczność etykiet według liczby mieszkańców.
+Do uzupełnienia katalogu stacji wykorzystano [GeoNames](https://www.geonames.org/), CC BY 4.0.
 
 Dane demonstracyjne z [example.json](app/src/main/assets/example.json) są fikcyjne.
