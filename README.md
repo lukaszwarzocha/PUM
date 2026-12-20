@@ -1,8 +1,8 @@
-# Stacje i Ceny Paliw
+# Tankoo
 
 ## Opis projektu
 
-Społecznościowa aplikacja mobilna na system Android (Kotlin, Jetpack Compose, Material Design 3, Android 8.0 lub nowszy), w której kierowcy codziennie aktualizują ceny paliw na stacjach w całej Polsce. Mapa pokazuje stacje wraz z cenami paliw (benzyna, diesel, LPG), dzięki czemu łatwo znaleźć najtańszą stację w okolicy. Dodatkowo aplikacja oferuje moduły pomocnicze: statystyki tankowań (spalanie, koszty) oraz przypomnienia o przeglądzie technicznym i ubezpieczeniu.
+Społecznościowa aplikacja mobilna na system Android (Kotlin, Jetpack Compose, Material Design 3, Android 8.0 lub nowszy), w której kierowcy codziennie aktualizują ceny paliw na stacjach w całej Polsce. Mapa pokazuje stacje wraz z cenami paliw (benzyna, diesel, LPG), dzięki czemu łatwo znaleźć najtańszą stację w okolicy.
 
 Projekt jest realizowany indywidualnie na zajęcia „Programowanie urządzeń mobilnych” (Uniwersytet Rzeszowski).
 
@@ -12,26 +12,25 @@ Projekt jest realizowany indywidualnie na zajęcia „Programowanie urządzeń m
 
 ## Wymagania funkcjonalne
 
-1. **Mapa stacji i cen** - mapa stacji z całej Polski z cenami benzyny, diesla i LPG, filtrowanie według ustawienia „Moje paliwo” (jedno lub kilka paliw), lista stacji według ceny i odległości oraz ekran szczegółów stacji.
-2. **Dzienna aktualizacja cen** - zalogowany użytkownik może dodać jeden wpis dziennie na każdej stacji, z cenami wszystkich paliw (wymagane), wybierając stację z listy najbliższych lub z wyszukiwarki. Wpis można edytować do końca dnia i opcjonalnie dołączyć zdjęcie cennika. Do dodania wpisu nie jest potrzebna ocena stacji.
-3. **Oceny i weryfikacja (opcjonalne)** - użytkownik może dodatkowo ocenić stację (obsługa, czystość, kolejki) z komentarzem, ale nie musi, bo cenę można zgłosić bez korzystania z obsługi stacji. Można też potwierdzić lub zgłosić błędną cenę. Cena jest wyświetlana z datą aktualizacji, liczbą potwierdzeń i liczbą zgłoszeń błędu.
-4. **Konto użytkownika** - rejestracja i logowanie, tryb gościa, profil z historią własnych wpisów oraz ustawienia: wybór paliw, motyw jasny, ciemny lub systemowy.
-5. **Moduły dla kierowcy** - statystyki tankowań dla wybranych aut oraz przypomnienia o przeglądzie technicznym i ubezpieczeniu z walidacją dat.
+1. **Mapa stacji i cen** - mapa stacji z całej Polski z cenami benzyny, diesla i LPG, filtrowanie według ustawienia „Preferowane paliwa” (jedno lub kilka paliw), lista stacji według ceny i odległości oraz ekran szczegółów stacji.
+2. **Dzienna aktualizacja cen** - zalogowany użytkownik może dodać jeden wpis dziennie na każdej stacji, z cenami wszystkich paliw (wymagane), wybierając stację z listy najbliższych lub z wyszukiwarki. Wpis można edytować do końca dnia. Cena litra musi mieścić się w zakresie od 1,00 do 20,00 zł. Na górze formularza można dodać zdjęcie cennika z aparatu lub galerii. Formularz zaczyna od ostatnich znanych cen stacji, więc wystarczy poprawić te, które się zmieniły. Zdjęcie jest widoczne na ekranie stacji.
+3. **Konto użytkownika** - rejestracja i logowanie, tryb gościa, profil z historią własnych wpisów oraz ustawienia: wybór paliw, motyw jasny, ciemny lub systemowy.
+4. **Powiadomienia (opcjonalne)** - alert o niższej cenie w pobliżu oraz przypomnienie o dodaniu ceny po 17.00.
 
 ## Wymagania niefunkcjonalne
 
-1. **Aktualność i wiarygodność danych** - każda cena jest pokazywana z datą dodania, liczbą potwierdzeń i zgłoszeń błędu. Ograniczenie do jednego wpisu dziennie na użytkownika i stację oraz kontrola zakresu ceny (od 1,00 do 20,00 zł/l, po stronie aplikacji i serwera) ograniczają nadużycia i literówki.
+1. **Aktualność i wiarygodność danych** - każda cena jest pokazywana z datą dodania i autorem. Ograniczenie do jednego wpisu dziennie na użytkownika i stację oraz kontrola zakresu ceny (od 1,00 do 20,00 zł/l, po stronie aplikacji i serwera) ograniczają nadużycia i literówki.
 2. **Wydajność i działanie przy słabym internecie** - aplikacja dąży do szybkiego uruchamiania i płynnego działania mapy, a katalog stacji jest wbudowany w aplikację i przechowywany w pamięci podręcznej, więc podstawowe funkcje działają także przy ograniczonej łączności.
-3. **Użyteczność i bezpieczeństwo** - interfejs w pełni oparty na Material Design 3 (jasny i ciemny motyw), walidacja formularzy, prośba o uprawnienia dopiero wtedy, gdy są potrzebne, a zapis cen, ocen i potwierdzeń wyłącznie przez funkcję serwerową z regułami Firestore.
+3. **Użyteczność i bezpieczeństwo** - interfejs w pełni oparty na Material Design 3 (jasny i ciemny motyw), walidacja formularzy, prośba o uprawnienia dopiero wtedy, gdy są potrzebne, a zapis cen i zdjęć wyłącznie przez funkcję serwerową z regułami Firestore.
 
 ## Plan realizacji
 
 Wszystkie cztery etapy są zrealizowane.
 
-1. **Podstawa i konto** - projekt, motyw Material Design 3, nawigacja, logowanie i rejestracja, ustawienia (moje paliwo, motyw).
+1. **Podstawa i konto** - projekt, motyw Material Design 3, nawigacja, logowanie i rejestracja, ustawienia (preferowane paliwa, motyw).
 2. **Mapa i stacje** - Firebase, mapa, lista stacji, filtr paliw, szczegóły stacji, lokalna pamięć podręczna.
-3. **Aktualizacja cen** - wpis ceny (jeden dziennie na stację, edycja do północy), najbliższe stacje, zdjęcie cennika, oceny, potwierdzenia i zgłoszenia błędów, historia aktywności w profilu.
-4. **Moduły dla kierowcy i wykończenie** - auta, tankowania z potwierdzeniem, statystyki spalania i kosztów, terminy z powiadomieniami, alert niższej ceny, testy jednostkowe i dokumentacja.
+3. **Aktualizacja cen** - wpis ceny (jeden dziennie na stację, edycja do północy), najbliższe stacje, zdjęcie cennika, formularz uzupełniony ostatnimi cenami, historia własnych wpisów w profilu.
+4. **Powiadomienia i wykończenie** - alert niższej ceny, przypomnienie o dodaniu ceny, testy jednostkowe i dokumentacja.
 
 ## Uruchomienie
 
@@ -48,43 +47,26 @@ Na Linuxie i macOS użyj `./gradlew`. Wynik to `app/build/outputs/apk/debug/app-
 | Tryb | Dostępne funkcje |
 |---|---|
 | Gość | Mapa, lista, wyszukiwanie, filtry, GPS, szczegóły i zmiana motywu. |
-| Profil testowy kierowcy | Dodatkowo własne auta, tankowania, wykres i terminy. Dostępny w debug bez Firebase. Nie tworzy konta w chmurze. |
-| Konto Firebase | Wszystkie moduły, zgłoszenia i oceny, zdjęcia cenników, weryfikacja wpisów, prywatna historia oraz alerty cenowe. |
+| Profil testowy | Dostępny w debug bez Firebase. Dane tylko lokalnie, bez konta w chmurze. |
+| Konto Firebase | Wszystkie moduły, dodawanie cen i zdjęć cenników, prywatna historia wpisów oraz alerty cenowe. |
 
 Jeżeli aplikacja pamięta tryb gościa, wybierz **Profil → Wróć do ekranu startowego**. Wersja lokalna zawiera dziewięć przykładowych cenników w Rzeszowie. Konfigurację własnego projektu w chmurze opisuje [FIREBASE.md](FIREBASE.md).
 
 ## Ceny paliw
 
-Wybierz stację i otwórz **Zaktualizuj cenę**. Podaj cenę benzyny 95 i zwykłego diesla. Wpisz cenę LPG albo zaznacz jego brak. **Benzyna 98** i **Diesel ON+** są opcjonalne. Możesz podać jedną z tych cen, obie lub żadną. Puste pole oznacza brak aktualnej ceny. W ustawieniach mapy możesz wybrać Diesel i Diesel ON+ niezależnie.
+Wybierz stację i otwórz **Zaktualizuj cenę**. Podaj cenę benzyny 95 i zwykłego diesla. Wpisz cenę LPG albo zaznacz jego brak. Formularz jest wstępnie wypełniony ostatnimi cenami stacji, a opcjonalne zdjęcie cennika dodajesz z aparatu lub galerii. **Benzyna 98** i **Diesel ON+** są opcjonalne. Możesz podać jedną z tych cen, obie lub żadną. Puste pole oznacza brak aktualnej ceny. W ustawieniach mapy możesz wybrać Diesel i Diesel ON+ niezależnie.
 
-## Statystyki i terminy
+## Ustawienia i powiadomienia
 
-1. Wybierz **Statystyki → Dodaj auto**. Po zapisaniu lub zmianie auta jego paliwa stają się filtrami mapy. Pojemność baku i zbiornika LPG jest opcjonalna. Służy do sprawdzania wpisów.
-2. Przy tankowaniu wpisz kwotę, cenę litra i przebieg. Przy koncie Firebase możesz użyć ostatniej ceny zgłoszonej dzisiaj dla danego paliwa. Litry wynikają z podzielenia kwoty przez cenę. Zatankowanie ponad pojemność i nietypowy przyrost licznika wymagają potwierdzenia, gdy podano pojemność. Cofnięcie licznika jest niedozwolone.
-3. Pierwsze pełne tankowanie wyznacza początek pomiaru. Następne pełne tankowanie zamyka cykl. Aplikacja sumuje litry oraz koszty po drodze, łącznie z końcowym tankowaniem. PB95 i PB98 korzystają ze wspólnego baku benzyny. ON i ON+ korzystają ze wspólnego baku diesla. LPG ma osobny zbiornik.
-4. Średnia z maksymalnie pięciu zamkniętych cykli to 100 × suma litrów / suma kilometrów. Zmiana porównuje dwa ostatnie cykle. Wykres pokazuje do sześciu cykli. Koszt 100 km uwzględnia wszystkie zamknięte cykle danego zbiornika. Wydatki miesięczne obejmują każde tankowanie wybranego auta w danym miesiącu.
-5. W **Terminach** wybierz przegląd, OC lub inny rodzaj. Przypomnienie może wypaść od dziś do dnia końca ważności włącznie. Daty są liczone według czasu polskiego. Możesz edytować i usuwać terminy.
+**Preferowane paliwa** wybierasz w ustawieniach. Mapa, lista i filtry pokazują ceny tylko tych paliw, chyba że włączysz „Pokaż wszystkie paliwa”. Wybór jest zapisywany na urządzeniu.
 
-Dane auta, tankowań i terminów są zapisywane lokalnie przez DataStore, oddzielnie dla każdego użytkownika. Nie synchronizują się między urządzeniami. Odinstalowanie aplikacji usuwa te dane.
-
-### Powiadomienia
-
-Zezwól na powiadomienia systemowe. Android JobScheduler sprawdza terminy okresowo, a aplikacja również przy otwieraniu profilu i po zapisaniu danych. System może opóźnić sprawdzenie. Zapis terminu działa także po odmowie uprawnienia. Wylogowanie zatrzymuje przypomnienia danego użytkownika.
+Powiadomienia są opcjonalne i działają po zezwoleniu na nie w systemie. Android JobScheduler sprawdza przypomnienie okresowo, a aplikacja również przy otwieraniu i po zapisaniu danych. System może opóźnić sprawdzenie. Wylogowanie zatrzymuje przypomnienia danego użytkownika.
 
 Na koncie Firebase w ustawieniach można włączyć przypomnienie o zgłoszeniu ceny po 17.00. Alert niższej ceny działa podczas korzystania z aplikacji po określeniu pozycji GPS na mapie. Porównuje najniższą znaną cenę wybranego paliwa w promieniu 5 km z kolejnymi aktualizacjami. Nie wymaga dostępu do lokalizacji w tle.
 
 ## Mapa
 
-Bez klucza Google aplikacja korzysta z OpenStreetMap. Gdy brakuje kafli, wyświetla lokalny plan Rzeszowa lub uproszczoną mapę Polski z głównymi drogami, rzekami i nazwami miejscowości. Do pobrania nowych szczegółowych map ulic potrzebny jest internet. Przy dużym zbliżeniu na obszar bez głównych dróg należy oddalić mapę lub wybrać „Odśwież”. Wyszukiwanie stacji działa również offline. Pozycja GPS jest opcjonalna. Odległość jest liczona w linii prostej.
-
-### Opcjonalne Google Maps
-
-
-1. W Google Cloud wybierz projekt, włącz rozliczenia i Maps SDK for Android. Utwórz klucz ograniczony do tego SDK oraz aplikacji Android com.example.stacjecenypaliw z odciskiem SHA-1 z polecenia .\gradlew.bat signingReport.
-2. Dopisz w lokalnym pliku local.properties w folderze projektu linię MAPS_API_KEY=TWÓJ_KLUCZ bez cudzysłowów. Zachowaj linię sdk.dir. Nie publikuj tego pliku. Zsynchronizuj Gradle i zbuduj ponownie.
-3. Pusty lub pominięty klucz wybiera podkład OpenStreetMap. Dla Google Maps użyj urządzenia z usługami Google Play. Przy błędnym kluczu sprawdź w Logcat komunikat o autoryzacji lub usuń klucz i przebuduj.
-https://developers.google.com/maps/documentation/android-sdk/config
-
+Mapa korzysta z OpenStreetMap. Gdy brakuje kafli, wyświetla lokalny plan Rzeszowa lub uproszczoną mapę Polski z głównymi drogami, rzekami i nazwami miejscowości. Do pobrania nowych szczegółowych map ulic potrzebny jest internet. Przy dużym zbliżeniu na obszar bez głównych dróg należy oddalić mapę lub wybrać „Odśwież”. Wyszukiwanie stacji działa również offline. Pozycja GPS jest opcjonalna. Odległość jest liczona w linii prostej.
 
 ## Dane i licencja
 

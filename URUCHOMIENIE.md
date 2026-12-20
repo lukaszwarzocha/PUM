@@ -1,4 +1,4 @@
-# Uruchomienie aplikacji Stacje i Ceny Paliw
+# Uruchomienie aplikacji Tankoo
 
 Instrukcja dla Windows i PowerShell. Otwórz w Android Studio folder `PUM`, w którym są `gradlew.bat` i `firebase.json`. Wykonuj polecenia w tym folderze. Jeśli dopiero pobierasz projekt, zacznij od [przygotowania środowiska](#przygotowanie).
 
@@ -6,7 +6,7 @@ Instrukcja dla Windows i PowerShell. Otwórz w Android Studio folder `PUM`, w kt
 
 Zatrzymaj poprzednie emulatory Firebase i skopiuj zawartość nowego folderu `PUM` do folderu projektu. Zachowaj `.git`, `.firebase`, `local.properties` oraz własny `app/google-services.json`, jeśli go masz. Przy ponownym uruchomieniu użyj nowego projektu. Stary plik `functions/index.js` pomija cenę ON+ przy zapisie.
 
-Gotowa aplikacja **PUM Wi-Fi ON+** instaluje się obok poprzedniej wersji Wi-Fi. Zaloguj się ponownie. Obie wersje korzystają z tych samych kont i cen, jeśli łączysz się z zachowaną bazą Firebase. Ustawienia, auta, tankowania i terminy pozostają w tej aplikacji, w której je utworzono. Nie usuwaj poprzedniej wersji, jeśli chcesz zachować jej dane.
+Gotowa aplikacja **Tankoo Wi-Fi ON+** instaluje się obok poprzedniej wersji Wi-Fi. Zaloguj się ponownie. Obie wersje korzystają z tych samych kont i cen, jeśli łączysz się z zachowaną bazą Firebase. Ustawienia pozostają w tej aplikacji, w której je utworzono. Nie usuwaj poprzedniej wersji, jeśli chcesz zachować jej dane.
 
 ## Szybki start na telefonie po Wi-Fi
 
@@ -19,13 +19,13 @@ Gotowa aplikacja **PUM Wi-Fi ON+** instaluje się obok poprzedniej wersji Wi-Fi.
 2. Poczekaj na `All emulators ready`. W tabeli powinny być widoczne Authentication, Firestore i Functions. Otwórz [panel Firebase](http://127.0.0.1:4000/). Jeśli baza jest pusta, możesz [wczytać przykładowe ceny](#dane-testowe).
 3. Połącz telefon i komputer z tą samą zaufaną siecią Wi-Fi. Włącz na telefonie **Debugowanie bezprzewodowe**. Sprawdź, czy Android Studio widzi telefon. Zatrzymaj wirtualny telefon i odłącz pozostałe urządzenia ADB.
 4. **Połącz aplikację z komputerem**. Jeśli masz osobny pakiet Wi-Fi, uruchom na komputerze `Polacz-PUM.cmd` z rozpakowanego folderu. Skrypt sprawdza usługi, przekierowuje porty i otwiera aplikację. Jeśli masz tylko repozytorium, wybierz [uruchomienie ze źródeł](#ze-zrodel).
-5. Zaloguj się do **PUM Wi-Fi ON+** (własna kompilacja domyślnie ma nazwę **PUM Wi-Fi**) albo załóż konto testowe. Używaj fikcyjnych danych. Podczas testu pozostaw włączony komputer, lokalny Firebase i połączenie ADB.
+5. Zaloguj się do **Tankoo Wi-Fi ON+** (własna kompilacja domyślnie ma nazwę **Tankoo Wi-Fi**) albo załóż konto testowe. Używaj fikcyjnych danych. Podczas testu pozostaw włączony komputer, lokalny Firebase i połączenie ADB.
 
 ### Jak zachować konta i ceny do następnego uruchomienia
 
 Naciśnij **Ctrl+C** jeden raz w terminalu Firebase i poczekaj na `Export complete` oraz zakończenie pracy emulatorów. Potem wyłącz debugowanie bezprzewodowe. Polecenie z punktu 1 przy kolejnym starcie odczyta konta i dane Firestore z `.firebase/demo-pum`. Ten folder jest pomijany przez Git. Zachowaj go przy aktualizacji projektu.
 
-Jeśli wcześniej uruchomiono Firebase bez eksportu, dodanie tych opcji nie odzyska utraconych danych. W pustej bazie trzeba ponownie zarejestrować konto. Lokalna historia tankowań, samochody i terminy pozostają w danych aplikacji na telefonie.
+Jeśli wcześniej uruchomiono Firebase bez eksportu, dodanie tych opcji nie odzyska utraconych danych. W pustej bazie trzeba ponownie zarejestrować konto. Ustawienia pozostają w danych aplikacji na telefonie.
 
 <a id="przygotowanie"></a>
 ## Przygotowanie środowiska
@@ -99,23 +99,23 @@ Gdy na liście jest dokładnie jeden telefon ze statusem `device`, w tym samym o
 & $adb reverse --list
 ```
 
-Przy pierwszej instalacji lub po zmianie kodu zbuduj i zainstaluj aplikację. Otwórz **PUM Wi-Fi** na telefonie.
+Przy pierwszej instalacji lub po zmianie kodu zbuduj i zainstaluj aplikację. Otwórz **Tankoo Wi-Fi** na telefonie.
 
 ```powershell
 .\gradlew.bat -PfirebaseWifi=true installDebug
 ```
 
-Po ponownym połączeniu wystarczy przywrócić przekierowania i uruchomić aplikację. Wariant Wi-Fi ma identyfikator `com.example.stacjecenypaliw.wifi`. Gotowy pakiet ON+ ma identyfikator `com.example.stacjecenypaliw.wifi.plus` i podpis inny niż lokalna kompilacja. Opcja `-PwifiSeparate=true` razem z `-PfirebaseWifi=true` wybiera ten drugi identyfikator. Przy konflikcie podpisów pozostań przy dotychczasowym źródle aktualizacji. Odinstalowanie usuwa lokalne auta, tankowania i terminy.
+Po ponownym połączeniu wystarczy przywrócić przekierowania i uruchomić aplikację. Wariant Wi-Fi ma identyfikator `com.example.stacjecenypaliw.wifi`. Gotowy pakiet ON+ ma identyfikator `com.example.stacjecenypaliw.wifi.plus` i podpis inny niż lokalna kompilacja. Opcja `-PwifiSeparate=true` razem z `-PfirebaseWifi=true` wybiera ten drugi identyfikator. Przy konflikcie podpisów pozostań przy dotychczasowym źródle aktualizacji. Odinstalowanie usuwa lokalne ustawienia.
 
 ## Pozostałe warianty
 
 | Wariant | Jak uruchomić |
 |---|---|
 | Emulator Android Studio z lokalną bazą | Uruchom Firebase i wirtualny telefon. W drugim terminalu wykonaj `.\gradlew.bat -PfirebaseEmulators=true installDebug` i otwórz aplikację. Adres komputera to `10.0.2.2`. |
-| Demo bez serwera | Bez `app/google-services.json` uruchom zwykły wariant debug przyciskiem Run lub poleceniem `.\gradlew.bat installDebug`. Wybierz przeglądanie mapy lub profil testowy kierowcy. |
+| Demo bez serwera | Bez `app/google-services.json` uruchom zwykły wariant debug przyciskiem Run lub poleceniem `.\gradlew.bat installDebug`. Wybierz przeglądanie mapy lub profil testowy. |
 | Własny projekt w chmurze | Konfigurację kont, bazy i funkcji opisuje [FIREBASE.md](FIREBASE.md). |
 
-Zwykły przycisk Run bez dodatkowych właściwości Gradle uruchamia aplikację **Stacje i Ceny Paliw**. Do testów przez przekierowania ADB otwieraj **PUM Wi-Fi ON+** z paczki lub **PUM Wi-Fi** z własnej kompilacji.
+Zwykły przycisk Run bez dodatkowych właściwości Gradle uruchamia aplikację **Tankoo**. Do testów przez przekierowania ADB otwieraj **Tankoo Wi-Fi ON+** z paczki lub **Tankoo Wi-Fi** z własnej kompilacji.
 
 ## Sprawdzenie zapisu ceny
 
