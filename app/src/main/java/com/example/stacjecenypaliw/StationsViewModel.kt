@@ -9,6 +9,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
+// Stacja zaznaczona domyślnie po uruchomieniu (OSM, Rzeszów).
+private const val DEFAULT_STATION = "w304699836"
+
 data class Filters(
     val query: String = "",
     val fuel: Fuel = Fuel.PB95,
@@ -41,7 +44,7 @@ class StationsViewModel(application: Application) : AndroidViewModel(application
     fun showList(value: Boolean) { _list.value = value }
     private val _focus = MutableStateFlow<Camera?>(null)
     val focus = _focus.asStateFlow()
-    private val _selection = MutableStateFlow<String?>("w304699836")
+    private val _selection = MutableStateFlow<String?>(DEFAULT_STATION)
     val selection = _selection.asStateFlow()
     private val _locating = MutableStateFlow(false)
     val locating = _locating.asStateFlow()
@@ -92,7 +95,7 @@ class StationsViewModel(application: Application) : AndroidViewModel(application
         locationJob?.cancel()
         _list.value = false
         _filters.value = Filters()
-        _selection.value = "w304699836"
+        _selection.value = DEFAULT_STATION
         _focus.value = null
         _message.value = null
         camera = Camera()

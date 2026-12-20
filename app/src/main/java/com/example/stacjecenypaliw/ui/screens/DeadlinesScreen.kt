@@ -1,6 +1,5 @@
 package com.example.stacjecenypaliw.ui.screens
 
-import android.app.DatePickerDialog
 import android.app.NotificationManager
 import android.content.Intent
 import android.provider.Settings
@@ -22,7 +21,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.stacjecenypaliw.data.*
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 private val kinds = listOf("Przegląd techniczny", "Ubezpieczenie OC", "Inne")
 private val offsets = listOf("Tydzień przed", "3 dni przed", "Własna data")
@@ -112,20 +113,34 @@ fun DeadlinesScreen(items: List<Deadline>, edit: (String) -> Unit, remove: (Dead
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateField(label: String, text: String, change: (String) -> Unit) {
-    val context = LocalContext.current
+    var picking by remember { mutableStateOf(false) }
     OutlinedTextField(text, { change(it.take(10)) }, Modifier.fillMaxWidth(), label = { Text(label) },
         placeholder = { Text("dd.mm.rrrr") }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
         trailingIcon = {
-            IconButton(onClick = {
-                val date = parseDay(text)?.let(LocalDate::ofEpochDay) ?: todayPL()
-                DatePickerDialog(context, { _, y, m, d ->
-                    change(LocalDate.of(y, m + 1, d).toEpochDay().asDate())
-                }, date.year, date.monthValue - 1, date.dayOfMonth).show()
-            }) { Icon(Icons.Default.DateRange, "Kalendarz • $label") }
+            IconButton(onClick = { picking = true }) { Icon(Icons.Default.DateRange, "Kalendarz • $label") }
         })
+    if (picking) {
+        val start = parseDay(text)?.let(LocalDate::ofEpochDay) ?: todayPL()
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = start.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        change(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay().asDate())
+                    }
+                    picking = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text("Anuluj") } }
+        ) { DatePicker(state = state) }
+    }
 }
 
 @Composable
