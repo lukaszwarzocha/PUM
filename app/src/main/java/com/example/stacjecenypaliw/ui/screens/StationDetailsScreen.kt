@@ -54,8 +54,7 @@ internal fun OtherPrices(station: Station, selected: Fuel, fuels: List<Fuel>) {
 internal fun PriceInfo(station: Station) {
     station.report?.let { price ->
         Text(
-            "${price.dateLabel()}  ·  ${price.author}  ·  Potwierdzenia (${price.confirmations})" +
-                if (price.errors > 0) "  ·  Zgłoszenia błędu (${price.errors})" else "",
+            "${price.dateLabel()}  ·  ${price.author}",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp)
@@ -83,12 +82,6 @@ internal fun StationCard(
             } else {
                 StationHeading(row, fuel, onClose)
                 OtherPrices(station, fuel, fuels)
-                station.ratings?.let {
-                    Text(
-                        "Obsługa ${it.service.decimal()} ★     Czystość ${it.cleanliness.decimal()} ★",
-                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary
-                    )
-                }
                 PriceInfo(station)
                 if (onPrice == null) Directions(station, "Szczegóły stacji", onDetails)
                 else ActionPair("Szczegóły stacji", onDetails, "Zaktualizuj cenę", { onPrice(station.id) })
@@ -168,51 +161,14 @@ fun StationDetailsScreen(
                         Text("Brak zgłoszonych cen na tej stacji.")
                     } else {
                         Text("${report.dateLabel()}  ·  ${report.author}", style = MaterialTheme.typography.titleSmall)
-                        Text("Potwierdzenia ceny (${report.confirmations})")
-                        if (report.errors > 0) {
-                            Text("Zgłoszenia błędu ceny (${report.errors})", color = MaterialTheme.colorScheme.error)
-                        }
                     }
                 }
             }
             community(station)
-            val ratings = station.ratings
-            if (ratings == null) {
-                Text("Brak ocen użytkowników", style = MaterialTheme.typography.titleMedium)
-            } else {
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Oceny użytkowników (${ratings.count})", style = MaterialTheme.typography.titleMedium)
-                        Grade("Obsługa", ratings.service)
-                        Grade("Czystość", ratings.cleanliness)
-                        Grade("Kolejki", ratings.queues)
-                    }
-                }
-                ratings.comments.forEach { comment ->
-                    OutlinedCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                comment.author + "  ·  " + "★".repeat(comment.stars) + "☆".repeat(5 - comment.stars),
-                                style = MaterialTheme.typography.titleSmall
-                            )
-                            Text(comment.text, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                }
-            }
             Spacer(Modifier.height(8.dp))
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             Directions(station, "Pokaż na mapie") { onShowOnMap(station) }
         }
-    }
-}
-
-@Composable
-private fun Grade(label: String, score: Double) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(label, Modifier.width(78.dp), style = MaterialTheme.typography.bodyMedium)
-        LinearProgressIndicator(progress = { score.toFloat() / 5 }, modifier = Modifier.weight(1f).height(7.dp))
-        Text(score.decimal(), style = MaterialTheme.typography.titleSmall)
     }
 }

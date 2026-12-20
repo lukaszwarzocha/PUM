@@ -147,12 +147,12 @@ private fun Board(bytes: ByteArray) {
 }
 
 @Composable
-fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit, done: () -> Unit) {
+fun EntryForm(station: Station, user: String, back: () -> Unit, done: () -> Unit) {
     val context=LocalContext.current
     val backend=FirebaseBackend.get(context) ?: return
     val scope=rememberCoroutineScope()
     val day=rememberSaveable(station.id) { todayPL().toString() }
-    val key=if(review) "r_"+station.id else "p_"+station.id+"_"+day
+    val key="p_"+station.id+"_"+day
     val doc=backend.database.collection("profiles").document(user).collection("activity").document(key)
     var loading by remember { mutableStateOf(true) }
     var loaded by remember { mutableStateOf(false) }
@@ -160,10 +160,9 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
     var error by remember { mutableStateOf("") }
     var prior by remember { mutableStateOf<DocumentSnapshot?>(null) }
     val prices=remember { mutableStateMapOf<Fuel,String>() }
-    val grades=remember { mutableStateMapOf<String,Int>() }
-    var comment by remember { mutableStateOf("") }
     var noGas by remember { mutableStateOf(Fuel.LPG in station.unavailable) }
     var photo by remember { mutableStateOf<ByteArray?>(null) }
+    var prefilled by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(key,attempt) {
         loading=true
@@ -172,17 +171,17 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
             val old=withTimeout(8_000) { doc.get().await() }
             if(old.exists()) {
                 prior=old
-                if(review) {
-                    for (field in listOf("service","cleanliness","queues"))
-                        grades[field]=old.getLong(field)?.toInt() ?: 0
-                    comment=old.getString("text").orEmpty()
-                } else {
-                    val raw=old.get("prices") as? Map<*,*>
-                    for(f in Fuel.entries) prices[f]=(raw?.get(f.name) as? Number)?.toInt()?.priceLabel().orEmpty()
-                    noGas=(old.get("unavailable") as? List<*>)?.contains("LPG")==true
-                    if(old.getBoolean("hasPhoto")==true) photo=withTimeout(8_000) {
-                        checkNotNull(doc.collection("files").document("board").get().await().getBlob("photo")?.toBytes())
-                    }
+                val raw=old.get("prices") as? Map<*,*>
+                for(f in Fuel.entries) prices[f]=(raw?.get(f.name) as? Number)?.toInt()?.priceLabel().orEmpty()
+                noGas=(old.get("unavailable") as? List<*>)?.contains("LPG")==true
+                if(old.getBoolean("hasPhoto")==true) photo=withTimeout(8_000) {
+                    checkNotNull(doc.collection("files").document("board").get().await().getBlob("photo")?.toBytes())
+                }
+            } else {
+                // Nowy wpis zaczyna od ostatnich znanych cen stacji, więc wystarczy poprawić te, które się zmieniły.
+                station.report?.let { report ->
+                    for((fuel,grosze) in report.grosze) prices[fuel]=grosze.priceLabel()
+                    prefilled=report.grosze.isNotEmpty()
                 }
             }
             loaded=true
@@ -210,33 +209,21 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
         val uri=shot
         if(saved && uri!=null) pick { loadBitmap(context,uri) }
     }
-    val fields=mapOf("service" to "Obsługa","cleanliness" to "Czystość","queues" to "Kolejki")
     fun save() {
         if(busy || !loaded) return
-        val payload=mutableMapOf<String,Any>("id" to station.id)
-        if(review) {
-            if(fields.keys.any { (grades[it] ?: 0) !in 1..5 }) {error="Oceń każdą kategorię.";return}
-            payload.putAll(grades)
-            payload["action"]="review"
-            payload["text"]=comment.trim()
-        } else {
-            if(todayPL().toString()!=day) {error="Zmienił się dzień. Wróć i otwórz nowy formularz.";return}
-            val values=mutableMapOf<String,Int>()
-            for(f in Fuel.entries) {
-                val text=prices[f].orEmpty()
-                if((f==Fuel.LPG && noGas)||(f.optionalPrice && text.isBlank()))continue
-                val value=parseGrosze(text)
-                if(value==null) { error="Sprawdź pole "+f.label+". Wpisz np. 6,38.";return }
-                if(!isPlausiblePrice(value)) { error=f.label+": cena musi mieścić się między 1,00 a 20,00 zł/l.";return }
-                values[f.name]=value
-            }
-            payload["action"]="price"
-            payload["prices"]=values
-            payload["noLpg"]=noGas
-            payload["day"]=day
-            payload["revision"]=prior?.getString("revision").orEmpty()
-            photo?.let {payload["photo"]=Base64.encodeToString(it,Base64.NO_WRAP)}
+        if(todayPL().toString()!=day) {error="Zmienił się dzień. Wróć i otwórz nowy formularz.";return}
+        val values=mutableMapOf<String,Int>()
+        for(f in Fuel.entries) {
+            val text=prices[f].orEmpty()
+            if((f==Fuel.LPG && noGas)||(f.optionalPrice && text.isBlank()))continue
+            val value=parseGrosze(text)
+            if(value==null) { error="Sprawdź pole "+f.label+". Wpisz np. 6,38.";return }
+            if(!isPlausiblePrice(value)) { error=f.label+": cena musi mieścić się między 1,00 a 20,00 zł/l.";return }
+            values[f.name]=value
         }
+        val payload=mutableMapOf<String,Any>("id" to station.id,"action" to "price","prices" to values,
+            "noLpg" to noGas,"day" to day,"revision" to prior?.getString("revision").orEmpty())
+        photo?.let {payload["photo"]=Base64.encodeToString(it,Base64.NO_WRAP)}
         busy=true
         error=""
         scope.launch(Dispatchers.Main.immediate) {
@@ -247,126 +234,93 @@ fun EntryForm(station: Station, user: String, review: Boolean, back: () -> Unit,
     }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        BackTitle(if(review) "Oceń stację" else if(prior!=null) "Edytuj dzisiejszy wpis" else "Dodaj cenę",back)
+        BackTitle(if(prior!=null) "Edytuj dzisiejszy wpis" else "Dodaj cenę",back)
         Text(station.name,style=MaterialTheme.typography.titleLarge)
         Text(station.address)
         if(loading) { LinearProgressIndicator(Modifier.fillMaxWidth());return@Column }
         if(!loaded) { Text(error);Button(onClick={attempt++}) {Text("Ponów")};return@Column }
-        if(review) {
-            for((field,label) in fields) {
-                Text(label,style=MaterialTheme.typography.titleMedium)
-                ChoiceGroup {
-                    for(i in 1..5) {
-                        FilterChip(enabled=!busy,selected=grades[field]==i,onClick={grades[field]=i},
-                            label={Text(i.toString()+" ★")})
-                    }
-                }
-            }
-            OutlinedTextField(comment,{comment=it.take(500)},Modifier.fillMaxWidth(),
-                label={Text("Komentarz (opcjonalnie)")},enabled=!busy,minLines=3)
-        } else {
-            Surface(color=MaterialTheme.colorScheme.primaryContainer,shape=RoundedCornerShape(16.dp)) {
-                Text((prior?.let {"Twój wpis z "+it.timeText()+". "} ?: "")+
-                    "Jeden wpis dziennie na stację. Możesz go edytować do północy czasu polskiego.",
-                    Modifier.padding(14.dp))
-            }
-            @Composable
-            fun priceField(fuel: Fuel, modifier: Modifier) {
-                OutlinedTextField(
-                    value = prices[fuel].orEmpty(),
-                    onValueChange = { prices[fuel] = it.take(5) },
-                    modifier = modifier,
-                    enabled = !busy && !(fuel == Fuel.LPG && noGas),
-                    singleLine = true,
-                    label = { Text(if (fuel.optionalPrice) fuel.label else "${fuel.label} *") },
-                    supportingText = if (fuel.optionalPrice) { { Text("Opcjonalnie") } } else null,
-                    suffix = { Text("zł/l") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                )
-            }
-            for (fuel in listOf(Fuel.PB95, Fuel.ON, Fuel.LPG)) {
-                priceField(fuel, Modifier.fillMaxWidth())
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                priceField(Fuel.PB98, Modifier.weight(1f))
-                priceField(Fuel.ON_PLUS, Modifier.weight(1f))
-            }
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Checkbox(noGas,{noGas=it},enabled=!busy);Text("Brak LPG na tej stacji")
-            }
-            Text("Publiczne zdjęcie cennika (opcjonalnie)")
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(enabled=!busy,onClick={
-                    try {
-                        val folder=File(context.cacheDir,"photos").apply { mkdirs() }
-                        val uri=FileProvider.getUriForFile(context,context.packageName+".files",File(folder,"board.jpg"))
-                        shot=uri
-                        camera.launch(uri)
-                    } catch(_: Exception) {error="Aparat niedostępny."}
-                }) {Text("Aparat")}
-                OutlinedButton(enabled=!busy,onClick={gallery.launch("image/*")}) {Text("Galeria")}
-            }
-            photo?.let {
-                Board(it)
-                TextButton(enabled=!busy,onClick={photo=null}) {Text("Usuń zdjęcie")}
-            }
+        Surface(color=MaterialTheme.colorScheme.primaryContainer,shape=RoundedCornerShape(16.dp)) {
+            Text((prior?.let {"Twój wpis z "+it.timeText()+". "} ?: "")+
+                "Jeden wpis dziennie na stację. Możesz go edytować do północy czasu polskiego.",
+                Modifier.padding(14.dp))
+        }
+        Text("Zdjęcie cennika (opcjonalnie)",style=MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(enabled=!busy,onClick={
+                try {
+                    val folder=File(context.cacheDir,"photos").apply { mkdirs() }
+                    val uri=FileProvider.getUriForFile(context,context.packageName+".files",File(folder,"board.jpg"))
+                    shot=uri
+                    camera.launch(uri)
+                } catch(_: Exception) {error="Aparat niedostępny."}
+            }) {Text("Aparat")}
+            OutlinedButton(enabled=!busy,onClick={gallery.launch("image/*")}) {Text("Galeria")}
+        }
+        photo?.let {
+            Board(it)
+            TextButton(enabled=!busy,onClick={photo=null}) {Text("Usuń zdjęcie")}
+        }
+        Text("Ceny paliw",style=MaterialTheme.typography.titleMedium)
+        if(prefilled && prior==null) Text("Wpisano ostatnie znane ceny tej stacji. Popraw te, które się zmieniły, i zapisz.")
+        @Composable
+        fun priceField(fuel: Fuel, modifier: Modifier) {
+            OutlinedTextField(
+                value = prices[fuel].orEmpty(),
+                onValueChange = { prices[fuel] = it.take(5) },
+                modifier = modifier,
+                enabled = !busy && !(fuel == Fuel.LPG && noGas),
+                singleLine = true,
+                label = { Text(if (fuel.optionalPrice) fuel.label else "${fuel.label} *") },
+                supportingText = if (fuel.optionalPrice) { { Text("Opcjonalnie") } } else null,
+                suffix = { Text("zł/l") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+            )
+        }
+        for (fuel in listOf(Fuel.PB95, Fuel.ON, Fuel.LPG)) {
+            priceField(fuel, Modifier.fillMaxWidth())
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            priceField(Fuel.PB98, Modifier.weight(1f))
+            priceField(Fuel.ON_PLUS, Modifier.weight(1f))
+        }
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Checkbox(noGas,{noGas=it},enabled=!busy);Text("Brak LPG na tej stacji")
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
         Button(enabled=!busy,onClick={save()},modifier=Modifier.fillMaxWidth()) {
-            Text(when {busy->"Zapisywanie…";review->"Zapisz ocenę";prior!=null->"Zapisz zmiany";else->"Dodaj cenę"})
+            Text(when {busy->"Zapisywanie…";prior!=null->"Zapisz zmiany";else->"Dodaj cenę"})
         }
         OutlinedButton(onClick=back,enabled=!busy,modifier=Modifier.fillMaxWidth()) {Text("Anuluj")}
     }
 }
 
 @Composable
-fun CommunityInfo(station: Station, signed: Boolean, edit: () -> Unit, review: () -> Unit, login: () -> Unit) {
-    val backend=FirebaseBackend.get(LocalContext.current) ?: return
-    val scope=rememberCoroutineScope()
-    var revision by remember(station.id) { mutableStateOf("") }
+fun CommunityInfo(station: Station, signed: Boolean, edit: () -> Unit, login: () -> Unit) {
+    val backend=FirebaseBackend.get(LocalContext.current)
     var photo by remember(station.id) { mutableStateOf<ByteArray?>(null) }
-    var message by remember(station.id) { mutableStateOf("") }
-    var sending by remember { mutableStateOf(false) }
-    DisposableEffect(station.id) {
-        val ref=backend.database.collection("stations").document(station.id)
-        val listener=ref.addSnapshotListener { snap,_ ->
-            revision=snap?.getString("revision").orEmpty()
-        }
+    var caption by remember(station.id) { mutableStateOf("") }
+    if(backend!=null) DisposableEffect(station.id) {
+        val listener=backend.database.collection("stations").document(station.id)
+            .collection("photos").document("board").addSnapshotListener { snap,_ ->
+                photo=snap?.takeIf { it.exists() }?.getBlob("photo")?.toBytes()
+                caption=snap?.getString("author").orEmpty().let { author ->
+                    val time=snap?.getTimestamp("updatedAt")?.toDate()?.toInstant()?.dateLabel().orEmpty()
+                    listOf("Zdjęcie cennika",time,author).filter { it.isNotBlank() }.joinToString("  ·  ")
+                }
+            }
         onDispose {listener.remove()}
     }
-    LaunchedEffect(revision) {
-        photo=null
-        if(revision.isNotBlank()) {
-            try {
-                val board=backend.database.collection("stations").document(station.id)
-                    .collection("photos").document("board").get().await()
-                if(board.getString("revision")==revision) photo=board.getBlob("photo")?.toBytes()
-            } catch(e: CancellationException) {throw e}
-            catch(_: Exception) {message="Zdjęcie niedostępne."}
-        }
+    photo?.let {
+        Text(caption,style=MaterialTheme.typography.bodySmall)
+        Board(it)
     }
-    photo?.let {Board(it)}
     if(!signed) {
-        Text("Dodawanie cen i ocen wymaga konta.")
+        Text("Dodawanie cen i zdjęć wymaga konta.")
         OutlinedButton(onClick=login) { Text("Zaloguj się") }
         return
     }
-    fun vote(kind:String) {
-        sending=true
-        scope.launch(Dispatchers.Main.immediate) {
-            val result=submit(backend,mapOf("action" to "vote","vote" to kind,"id" to station.id,
-                "revision" to revision)) { message=if(kind=="error") "Zgłoszono błąd." else "Potwierdzono cenę." }
-            if(result.isNotEmpty()) message=result
-            sending=false
-        }
-    }
-    Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        if(revision.isNotBlank()) ActionPair("Potwierdzam", { vote("confirm") },
-            "Zgłoś błąd", { vote("error") }, enabled = !sending, outlined = true)
-        if(message.isNotEmpty()) Text(message)
-        ActionPair("Zaktualizuj cenę", edit, "Oceń stację", review)
-    }
+    Button(onClick=edit,modifier=Modifier.fillMaxWidth()) { Text("Zaktualizuj cenę") }
 }
 
 @Composable
@@ -387,35 +341,24 @@ fun MyActivity(user:String,vm:StationsViewModel,open:(String)->Unit,edit:(String
     val catalog by vm.catalog.collectAsStateWithLifecycle()
     val stations=remember(catalog) { catalog.stations.associateBy { it.id } }
     val entries = activityRecords(user)
-    var tab by rememberSaveable {mutableStateOf("price")}
-    var limit by rememberSaveable(tab) {mutableIntStateOf(5)}
-    Text("Moja aktywność",style=MaterialTheme.typography.titleMedium)
-    val all=entries ?: run { LinearProgressIndicator(Modifier.fillMaxWidth());return }
-    val sections=mapOf("price" to "Wpisy","review" to "Moje oceny","confirm" to "Potwierdzenia","error" to "Błędy")
-    ChoiceGroup {
-        for((kind,label) in sections) {
-            val count=all.count {it.getString("kind")==kind}
-            FilterChip(selected=tab==kind,onClick={tab=kind},label={Text(label+" ("+count+")")})
-        }
-    }
-    val filtered=all.filter {it.getString("kind")==tab}
-    if(filtered.isEmpty())Text("Brak wpisów w tej kategorii.")
-    filtered.take(limit).forEach { doc ->
+    var limit by rememberSaveable {mutableIntStateOf(5)}
+    Text("Moje wpisy",style=MaterialTheme.typography.titleMedium)
+    val all=(entries ?: run { LinearProgressIndicator(Modifier.fillMaxWidth());return })
+        .filter {it.getString("kind")=="price"}
+    if(all.isEmpty())Text("Nie dodano jeszcze żadnej ceny.")
+    all.take(limit).forEach { doc ->
         val id=doc.getString("id").orEmpty()
         val station=stations[id]
         OutlinedCard(onClick={open(id)},modifier=Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Text(doc.timeText(),style=MaterialTheme.typography.labelMedium)
                 Text(station?.let {it.name+" • "+it.address} ?: id,style=MaterialTheme.typography.titleSmall)
-                if(tab=="review") {
-                    Text("Obsługa "+doc.getLong("service")+"  ·  Czystość "+doc.getLong("cleanliness")+"  ·  Kolejki "+doc.getLong("queues"))
-                    Text(doc.getString("text").orEmpty())
-                } else Text(doc.priceText())
-                if(tab=="price" && doc.getString("day")==todayPL().toString()) {
+                Text(doc.priceText())
+                if(doc.getString("day")==todayPL().toString()) {
                     TextButton(onClick={edit(id)}) {Text("Edytuj")}
                 }
             }
         }
     }
-    if(filtered.size>limit)TextButton(onClick={limit+=10}){Text("Pokaż więcej")}
+    if(all.size>limit)TextButton(onClick={limit+=10}){Text("Pokaż więcej")}
 }

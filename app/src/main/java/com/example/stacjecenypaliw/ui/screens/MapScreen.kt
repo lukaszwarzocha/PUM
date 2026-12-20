@@ -108,7 +108,7 @@ fun MapScreen(
                             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
                     ) {
                         Text(
-                            if (com.example.stacjecenypaliw.BuildConfig.GOOGLE_MAP) "Stacje © OpenStreetMap" else "© OpenStreetMap contributors",
+                            "© OpenStreetMap contributors",
                             modifier = Modifier.clickable { uri.openUri("https://www.openstreetmap.org/copyright") }
                                 .padding(horizontal = 5.dp, vertical = 3.dp),
                             fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface

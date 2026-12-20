@@ -56,9 +56,9 @@ fun SettingsScreen(
         }
         Spacer(Modifier.height(16.dp))
 
-        SectionTitle("Moje paliwo")
+        SectionTitle("Preferowane paliwa")
         Text(
-            "Mapa i lista pokażą ceny wybranych paliw. Możesz zaznaczyć kilka, np. benzynę i LPG.",
+            "Mapa, lista stacji i filtry pokażą ceny wybranych paliw. Możesz zaznaczyć kilka, np. benzynę i LPG.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

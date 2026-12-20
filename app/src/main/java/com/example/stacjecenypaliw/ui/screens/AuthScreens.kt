@@ -142,7 +142,7 @@ fun LoginScreen(
                 OutlinedButton(onClick = onDemo, modifier = Modifier.fillMaxWidth()) {
                     Text("Profil testowy kierowcy")
                 }
-                Text("Auta i terminy zapisują się tylko na tym urządzeniu.", style = MaterialTheme.typography.bodySmall)
+                Text("Dane profilu testowego zapisują się tylko na tym urządzeniu.", style = MaterialTheme.typography.bodySmall)
             }
             return@Column
         }

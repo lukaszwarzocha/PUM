@@ -56,14 +56,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun chooseCar(car: Car) {
-        updateDriver { data ->
-            val cars = if (data.cars.any { it.id == car.id }) data.cars else data.cars + car
-            data.copy(cars = cars, selected = car.id)
-        }
-        viewModelScope.launch { repo.chooseFuels(car.fuels) }
-    }
-
     init {
         viewModelScope.launch {
             driverId.collect { id ->

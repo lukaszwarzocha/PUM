@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,8 +41,6 @@ private data class TabItem(val route: String, val label: String, val icon: Image
 private val tabs = listOf(
     TabItem(Routes.MAP, "Mapa", Icons.Default.Place),
     TabItem("choose", "Ceny", Icons.Default.AddCircle),
-    TabItem("stats", "Statystyki", Icons.AutoMirrored.Filled.List),
-    TabItem("dates", "Terminy", Icons.Default.Notifications),
     TabItem(Routes.PROFILE, "Profil", Icons.Default.Person)
 )
 
@@ -107,8 +104,8 @@ private fun MainNav(
     fun back() { nav.popBackStack() }
     if (garage?.cheaper == true && session.loggedIn) NearbyAlerts(stations)
 
-    fun form(id: String, kind: String = "price") {
-        if (session.loggedIn) nav.navigate("entry/" + kind + "/" + android.net.Uri.encode(id))
+    fun form(id: String) {
+        if (session.loggedIn) nav.navigate("entry/" + android.net.Uri.encode(id))
     }
     fun signOut() {
         stations.reset()
@@ -122,11 +119,7 @@ private fun MainNav(
                         val destination = tab.route
                         NavigationBarItem(
                             selected = route == destination,
-                            enabled = when (destination) {
-                                "choose" -> session.loggedIn
-                                "stats", "dates" -> garage != null
-                                else -> true
-                            },
+                            enabled = destination != "choose" || session.loggedIn,
                             onClick = {
                                 if (destination != route) {
                                     nav.navigate(destination) {
@@ -148,56 +141,16 @@ private fun MainNav(
             nav, Routes.MAP,
             Modifier.padding(padding).consumeWindowInsets(padding)
         ) {
-            composable("stats") {
-                garage?.let { data ->
-                    StatisticsScreen(data, session.userId, vm::chooseCar,
-                        add = { nav.navigate("car") }, fill = { nav.navigate("fill") })
-                }
-            }
-            composable("car") {
-                CarForm(::back) { car ->
-                    vm.chooseCar(car)
-                    back()
-                }
-            }
-            composable("fill") {
-                garage?.let { data ->
-                    data.car?.let { car ->
-                        FillForm(car, data, session.userId, ::back) { fill ->
-                            vm.updateDriver { it.copy(fills = it.fills + fill) }
-                            back()
-                        }
-                    }
-                }
-            }
-            composable("dates") {
-                garage?.let { data ->
-                    DeadlinesScreen(data.deadlines, edit = { nav.navigate("deadline/$it") }, remove = { item ->
-                        vm.updateDriver { d -> d.copy(deadlines = d.deadlines.filterNot { it.id == item.id }) }
-                        context.getSystemService(android.app.NotificationManager::class.java).cancel(item.id, 1)
-                    })
-                }
-            }
-            composable("deadline/{id}") { entry ->
-                garage?.let { data ->
-                    val old = data.deadlines.find { it.id == entry.arguments?.getString("id") }
-                    DeadlineForm(old, ::back) { item ->
-                        vm.updateDriver { it.save(item) }
-                        requestAlerts()
-                        back()
-                    }
-                }
-            }
             composable("choose") {
                 if (session.loggedIn) ChooseStation(stations, { nav.popBackStack() }) { form(it) }
             }
-            composable("entry/{kind}/{id}") { entry ->
+            composable("entry/{id}") { entry ->
                 val data by stations.catalog.collectAsStateWithLifecycle()
                 val id = entry.arguments?.getString("id")
                 val station = data.stations.find { it.id == id }
                 val uid = session.userId
                 if (station != null && uid != null) {
-                    EntryForm(station,uid,entry.arguments?.getString("kind") == "review",
+                    EntryForm(station,uid,
                         back = { nav.popBackStack() },
                         done = {
                             if (nav.currentBackStackEntry == entry) {
@@ -236,8 +189,7 @@ private fun MainNav(
                     station, data.source, filters.fuel, filters.origin,
                     onBack = { nav.popBackStack() },
                     community = { current ->
-                        CommunityInfo(current,session.loggedIn,{form(current.id)},
-                            {form(current.id,"review")},::signOut)
+                        CommunityInfo(current,session.loggedIn,{form(current.id)},::signOut)
                     },
                     onShowOnMap = { point ->
                         stations.select(point)
