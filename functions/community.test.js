@@ -55,38 +55,37 @@ test('Północ w Polsce zimą i latem',()=>{
   assert.equal(dayOf(new Date("2026-12-10T23:00:00Z")),"2026-12-11");
   assert.equal(dayOf(new Date("2026-07-10T22:00:00Z")),"2026-07-11");
 });
-test('Wpisy, uprawnienia, potwierdzenia i oceny',async()=>{
+test('Wpisy, uprawnienia i edycja ceny',async()=>{
   const send=(uid,data)=>run({auth:uid?{uid,token:{name:"User"}}:null,data:{id:'w1',...data}});
   const report={action:'price',prices:{PB95:638,ON:655,LPG:300},day:dayOf(new Date())};
   await assert.rejects(send(null,report));
   await assert.rejects(send('a',{...report,day:"2020-01-01"}));
+  await assert.rejects(send('a',{...report,action:'vote'}));
+  await assert.rejects(send('a',{...report,action:'review'}));
   await send('a',{...report,prices:{...report.prices,ON_PLUS:690}});
   await assert.rejects(send('a',report));
   const station=()=>docs.get('stations/w1');
   assert.equal(station().prices.ON_PLUS,690);
-  const vote={action:'vote',revision:station().revision,vote:'confirm'};
-  await assert.rejects(send('a',vote));
-  await send('b',vote);
-  await assert.rejects(send('b',vote));
-  assert.equal(station().confirmations,1);
-  await send('a',{...report,revision:vote.revision,noLpg:true});
-  assert.equal(station().confirmations,0);
+  assert.equal(station().author,"User");
+  await send('a',{...report,revision:station().revision,noLpg:true});
   assert.equal(station().prices.LPG,undefined);
   assert.equal(station().prices.ON_PLUS,undefined);
   assert.equal(station().prices.ON,655);
-  await assert.rejects(send('c',vote));
-  await send('c',{...vote,revision:station().revision,vote:'error'});
-  assert.equal(docs.get('stationState/w1').errors,1);
-  assert.equal(station().errors,1);
-  await send('a',{...report,revision:station().revision});
-  assert.equal(station().errors,0);
-  const review={action:'review',service:5,cleanliness:4,queues:3,text:"OK"};
-  await send('b',review);
-  await send('c',{...review,service:1});
-  await send('b',{...review,service:3});
-  assert.equal(station().ratings.count,2);
-  assert.equal(station().ratings.service,2);
-  assert.equal(station().ratings.comments.length,2);
+  assert.deepEqual(station().unavailable,["LPG"]);
+});
+test('Zdjęcie cennika jest opcjonalne, ale ceny są zawsze wymagane',async()=>{
+  const send=(uid,data)=>run({auth:{uid,token:{name:"User"}},data:{id:'w1',...data}});
+  const jpeg=Buffer.from([255,216,1,2,255,217]).toString('base64');
+  const base={action:'price',day:dayOf(new Date())};
+  const own='profiles/p/activity/p_w1_'+base.day;
+  await assert.rejects(send('p',{...base,photo:jpeg}),/Podaj ceny/);
+  await assert.rejects(send('p',{...base,prices:{PB95:700,ON:710},noLpg:true,photo:Buffer.from([1,2,3,4,5]).toString('base64')}),/JPEG/);
+  await send('p',{...base,prices:{PB95:700,ON:710},noLpg:true,photo:jpeg});
+  const first=docs.get(own);
+  assert.equal(docs.get('stations/w1').prices.PB95,700);
+  assert.equal(docs.get('stations/w1/photos/board').revision,first.revision);
+  await send('p',{...base,revision:first.revision,prices:{PB95:701,ON:711},noLpg:true});
+  assert.equal(docs.get('stations/w1/photos/board'),undefined);
 });
 test('Cena litra musi mieścić się w zakresie od 1,00 do 20,00 zł',()=>{
   for(const bad of [1,99,2001,5000])
