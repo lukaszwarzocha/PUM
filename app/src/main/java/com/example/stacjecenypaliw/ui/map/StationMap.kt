@@ -24,16 +24,20 @@ import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
 // Wektorowe kafle i style: OpenFreeMap (dane OpenStreetMap, schemat OpenMapTiles), bez klucza API.
@@ -43,6 +47,7 @@ private const val STYLE_DARK = "https://tiles.openfreemap.org/styles/dark"
 
 private const val STATIONS = "stations-src"
 private const val POSITION = "position-src"
+private const val ROUTE = "route-src"
 
 // Poprzednia mapa miała kafle 256 px, MapLibre 512 px, więc poziom przybliżenia jest o 1 mniejszy.
 private const val ZOOM_SHIFT = 1.0
@@ -57,6 +62,9 @@ fun StationMap(
     initial: Camera,
     focus: Camera?,
     onFocused: () -> Unit,
+    route: Route?,
+    fitRoute: Boolean,
+    onRouteFitted: () -> Unit,
     onCamera: (Camera) -> Unit,
     onSelect: (Station?) -> Unit,
     modifier: Modifier = Modifier
@@ -118,13 +126,21 @@ fun StationMap(
                 .target(LatLng(initial.center.lat, initial.center.lon))
                 .zoom(initial.zoom - ZOOM_SHIFT)
                 .build()
+            // Bez tego aplikacja nie znałaby widoku ustawionego palcami.
+            m.addOnCameraIdleListener {
+                val cam = m.cameraPosition
+                cam.target?.let { save(Camera(Coordinates(it.latitude, it.longitude), cam.zoom + ZOOM_SHIFT)) }
+            }
             m.addOnMapClickListener { point ->
                 val screen = m.projection.toScreenLocation(point)
                 val r = 22f * density
-                val hit = m.queryRenderedFeatures(
+                val hits = m.queryRenderedFeatures(
                     RectF(screen.x - r, screen.y - r, screen.x + r, screen.y + r), "selected", "stations"
-                ).firstOrNull()?.getStringProperty("id")
-                select(currentRows.firstOrNull { it.station.id == hit }?.station)
+                ).mapNotNull { it.getStringProperty("id") }.toSet()
+                // Gdy w zasięgu palca jest kilka stacji, wybieramy najbliższą miejsca dotknięcia.
+                val touched = Coordinates(point.latitude, point.longitude)
+                select(currentRows.filter { it.station.id in hits }
+                    .minByOrNull { it.station.point.distanceKm(touched) }?.station)
                 true
             }
             map = m
@@ -138,6 +154,18 @@ fun StationMap(
         m.setStyle(Style.Builder().fromUri(if (dark) STYLE_DARK else STYLE_LIGHT)) { loaded ->
             loaded.addSource(GeoJsonSource(STATIONS, FeatureCollection.fromFeatures(emptyList<Feature>())))
             loaded.addSource(GeoJsonSource(POSITION, FeatureCollection.fromFeatures(emptyList<Feature>())))
+            loaded.addSource(GeoJsonSource(ROUTE, FeatureCollection.fromFeatures(emptyList<Feature>())))
+            // Trasa leży pod znacznikami: biała obwódka i niebieska linia.
+            for ((id, color, width) in listOf(
+                Triple("route-edge", Color.WHITE, 9f), Triple("route-line", Color.rgb(27, 105, 220), 5.5f)
+            )) loaded.addLayer(
+                LineLayer(id, ROUTE).withProperties(
+                    PropertyFactory.lineColor(color),
+                    PropertyFactory.lineWidth(width),
+                    PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                    PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)
+                )
+            )
             // Pierwszeństwo przy nakładaniu mają zaznaczona stacja, potem znaczniki z ceną.
             loaded.addLayer(
                 SymbolLayer("stations", STATIONS).withProperties(
@@ -179,6 +207,30 @@ fun StationMap(
         }
     }
 
+    LaunchedEffect(style, route) {
+        val line = route?.path?.points?.map { Point.fromLngLat(it.lon, it.lat) }
+        style?.getSourceAs<GeoJsonSource>(ROUTE)?.setGeoJson(
+            FeatureCollection.fromFeatures(line?.let { listOf(Feature.fromGeometry(LineString.fromLngLats(it))) }.orEmpty())
+        )
+    }
+
+    // Jednorazowo pokazujemy całą trasę, z miejscem na wyszukiwarkę u góry.
+    LaunchedEffect(route, fitRoute, map) {
+        val m = map
+        val points = route?.path?.points
+        if (fitRoute && m != null && points != null) {
+            while (view.width == 0 || view.height == 0) withFrameNanos { }
+            val side = minOf((36 * density).toInt(), view.width / 6)
+            val bounds = LatLngBounds.Builder().includes(points.map { LatLng(it.lat, it.lon) }).build()
+            m.animateCamera(CameraUpdateFactory.newLatLngBounds(
+                bounds, side, minOf((130 * density).toInt(), view.height / 3), side, minOf((36 * density).toInt(), view.height / 6)
+            ), 700)
+            onRouteFitted()
+        }
+    }
+
+    // Nazwy ikon dodanych do bieżącego stylu. Po zmianie motywu zaczynamy od nowa.
+    val icons = remember(style) { HashSet<String>() }
     val palette = Palette(scheme.primary.toArgb(), scheme.onPrimary.toArgb(), scheme.surface.toArgb(), scheme.onSurface.toArgb())
     LaunchedEffect(style, rows, filters.fuel, selected, filters.origin, palette.primary, palette.surface) {
         val loaded = style ?: return@LaunchedEffect
@@ -187,8 +239,9 @@ fun StationMap(
             val station = row.station
             val label = station.price(filters.fuel)?.priceLabel()
             val isSelected = station.id == selected
-            val icon = "pin:" + (label ?: if (isSelected) "-" else "") + ":" + isSelected
-            if (loaded.getImage(icon) == null) loaded.addImage(icon, pin(density, label, isSelected, palette))
+            val icon = "pin:" + (label ?: if (isSelected) "-" else "") + ":" + isSelected +
+                ":" + palette.primary + ":" + palette.surface
+            if (icons.add(icon)) loaded.addImage(icon, pin(density, label, isSelected, palette))
             features += Feature.fromGeometry(Point.fromLngLat(station.point.lon, station.point.lat)).apply {
                 addStringProperty("id", station.id)
                 addStringProperty("icon", icon)

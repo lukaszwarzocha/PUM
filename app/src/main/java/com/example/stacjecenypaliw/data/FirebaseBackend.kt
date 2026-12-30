@@ -3,6 +3,7 @@ package com.example.stacjecenypaliw.data
 import android.content.Context
 import com.example.stacjecenypaliw.BuildConfig
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
@@ -80,6 +81,10 @@ class FirebaseBackend private constructor(app: FirebaseApp) {
         val user = checkNotNull(auth.createUserWithEmailAndPassword(email, password).await().user)
         val profile = UserProfileChangeRequest.Builder().setDisplayName(name).build()
         user.updateProfile(profile).await()
+        // Nowy token zawiera nazwę, którą serwer podpisuje wpisy. Bez niego autorem byłby „Kierowca”.
+        try { user.getIdToken(true).await() } catch (_: FirebaseException) {
+            // Konto już działa, a token odświeży się później.
+        }
     }
 
     companion object {

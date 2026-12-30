@@ -18,7 +18,7 @@ private val Context.driverStore by preferencesDataStore("drivers")
 private val owner = stringPreferencesKey("active")
 private val gson = Gson()
 private fun key(id: String) = stringPreferencesKey("driver_$id")
-private fun Preferences.read(id: String) = this[key(id)]?.let { gson.fromJson(it, Garage::class.java) } ?: Garage()
+private fun Preferences.read(id: String) = this[key(id)]?.let { gson.fromJson(it, DriverSettings::class.java) } ?: DriverSettings()
 private const val JOB = 241
 private const val CHANNEL = "driver"
 
@@ -31,15 +31,15 @@ class DriverStore(private val context: Context) {
             if (it[owner] != id) context.getSystemService(NotificationManager::class.java).cancelAll()
             if (id == null) it.remove(owner) else it[owner] = id
         }
-        if (id == null) schedule(Garage())
+        if (id == null) schedule(DriverSettings())
     }
 
-    suspend fun change(id: String, edit: (Garage) -> Garage) {
+    suspend fun change(id: String, edit: (DriverSettings) -> DriverSettings) {
         store.edit { p -> p[key(id)] = gson.toJson(edit(p.read(id))) }
         check()
     }
 
-    private fun schedule(data: Garage) {
+    private fun schedule(data: DriverSettings) {
         val scheduler = context.getSystemService(JobScheduler::class.java)
         if (!data.needsJob()) scheduler.cancel(JOB)
         else if (scheduler.getPendingJob(JOB) == null) {
@@ -57,7 +57,7 @@ class DriverStore(private val context: Context) {
                 notifyDriver(context, "price", "Ceny paliw", "Byłeś dziś na stacji? Podaj aktualne ceny.")
             if (daily) p[key(id)] = gson.toJson(data.copy(lastDaily = day))
         }
-        schedule(result[owner]?.let { result.read(it) } ?: Garage())
+        schedule(result[owner]?.let { result.read(it) } ?: DriverSettings())
     }
 }
 

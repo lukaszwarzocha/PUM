@@ -81,6 +81,31 @@ class StationsTest {
         assertFalse(Fuel.LPG in station.unavailable)
     }
 
+    @Test fun brakiZKataloguIZgloszeniaSieLacza() {
+        val local = c.copy(unavailable = setOf(Fuel.PB98, Fuel.LPG))
+        fun merged(prices: Map<String, Long>, missing: List<String>) =
+            requireNotNull(mergeStation(c.id, local, mapOf("prices" to prices, "unavailable" to missing), time)).unavailable
+        assertEquals(setOf(Fuel.PB98, Fuel.LPG), merged(mapOf("PB95" to 638L), listOf("LPG")))
+        assertEquals(setOf(Fuel.PB98), merged(mapOf("LPG" to 309L), emptyList()))
+        assertEquals(setOf(Fuel.PB98, Fuel.PB95, Fuel.ON), merged(mapOf("LPG" to 309L), listOf("PB95", "ON")))
+    }
+
+    @Test fun skrotyUlicNieBlokujaWyszukiwania() {
+        for (query in listOf("ul. Lwowska", "ul Lwowska 12", "ulica lwowska", "Rzeszów, ul. Lwowska"))
+            assertEquals(query, listOf("a"), ids(query))
+        assertEquals(emptyList<String>(), ids("ul. Nieznana"))
+        // Sam skrót działa jak zwykła fraza.
+        assertEquals(emptyList<String>(), ids("ul"))
+    }
+
+    @Test fun paliwoWidoczneNaMapie() {
+        val gas = c.copy(unavailable = setOf(Fuel.PB95, Fuel.ON), report = report.copy(grosze = mapOf(Fuel.LPG to 309)))
+        assertEquals(Fuel.PB95, a.fuelToShow(Fuel.PB95, listOf(Fuel.PB95)))
+        assertEquals(Fuel.LPG, gas.fuelToShow(Fuel.PB95, Fuel.entries))
+        assertEquals(Fuel.PB95, c.fuelToShow(Fuel.LPG, listOf(Fuel.PB95, Fuel.LPG)))
+        assertNull(gas.fuelToShow(Fuel.PB95, listOf(Fuel.PB95, Fuel.ON)))
+    }
+
     @Test fun niepoprawnePolaNieTworzaFalszywychCen() {
         val fields = mapOf("prices" to mapOf("ON" to -1, "PB95" to 6.38, "LPG" to 0, "PB98" to "7"))
         assertNull(mergeStation("a", a, fields, time)?.report)

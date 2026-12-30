@@ -68,7 +68,7 @@ private fun LoginNav(vm: AppViewModel) {
         composable(Routes.LOGIN) {
             LoginScreen(
                 state = auth, enabled = vm.accountsEnabled, onLogin = vm::signIn,
-                onReset = vm::resetPassword, onGuest = vm::continueAsGuest, onDemo = vm::demo,
+                onReset = vm::resetPassword, onGuest = vm::continueAsGuest,
                 onRegister = { vm.clearMessage(); nav.navigate(Routes.REGISTER) }
             )
         }
@@ -91,8 +91,8 @@ private fun MainNav(
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
-    val currentGarage by vm.garage.collectAsStateWithLifecycle()
-    val garage = currentGarage?.takeIf { it.first == session.driverId }?.second
+    val savedSettings by vm.driverSettings.collectAsStateWithLifecycle()
+    val driverSettings = savedSettings?.takeIf { it.first == session.driverId }?.second
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
         if (allowed) vm.checkAlerts()
@@ -102,7 +102,7 @@ private fun MainNav(
             permission.launch(POST_NOTIFICATIONS)
     }
     fun back() { nav.popBackStack() }
-    if (garage?.cheaper == true && session.loggedIn) NearbyAlerts(stations)
+    if (driverSettings?.cheaper == true && session.loggedIn) NearbyAlerts(stations)
 
     fun form(id: String) {
         if (session.loggedIn) nav.navigate("entry/" + android.net.Uri.encode(id))
@@ -157,9 +157,7 @@ private fun MainNav(
                                 nav.popBackStack()
                                 if (nav.currentDestination?.route == "choose") {
                                     nav.popBackStack(Routes.MAP,false)
-                                    stations.setQuery("")
-                                    stations.showList(false)
-                                    stations.select(station)
+                                    stations.showOnMap(station, settings.visibleFuels)
                                     nav.navigate("station/"+android.net.Uri.encode(station.id))
                                 }
                             }
@@ -172,7 +170,7 @@ private fun MainNav(
             }
             composable(Routes.MAP) {
                 MapScreen(
-                    vm = stations, fuels = settings.visibleFuels,
+                    vm = stations, fuels = settings.visibleFuels, radiusKm = settings.radiusKm, onRadius = vm::setRadius,
                     onPrice = if (session.loggedIn) { id -> form(id) } else null,
                     onSettings = { nav.navigate(Routes.SETTINGS) },
                     onDetails = { id -> nav.navigate("station/${android.net.Uri.encode(id)}") }
@@ -192,8 +190,12 @@ private fun MainNav(
                         CommunityInfo(current,session.loggedIn,{form(current.id)},::signOut)
                     },
                     onShowOnMap = { point ->
-                        stations.select(point)
-                        stations.showList(false)
+                        stations.showOnMap(point, settings.visibleFuels)
+                        nav.popBackStack(Routes.MAP,false)
+                    },
+                    onRoute = { target ->
+                        stations.showOnMap(target, settings.visibleFuels)
+                        stations.requestRoute(target)
                         nav.popBackStack(Routes.MAP,false)
                     }
                 )
@@ -215,19 +217,19 @@ private fun MainNav(
                 SettingsScreen(
                     settings, vm::toggleFuel, vm::setShowAllFuels, vm::setDynamicColor,
                     alerts = {
-                        if (garage != null && session.loggedIn) {
+                        if (driverSettings != null && session.loggedIn) {
                             HorizontalDivider(Modifier.padding(vertical = 16.dp))
                             Text("Powiadomienia", style = MaterialTheme.typography.titleSmall)
                             SwitchRow("Niższa cena w pobliżu", "Do 5 km od pozycji GPS na mapie, gdy korzystasz z aplikacji.",
-                                garage.cheaper, { enabled ->
+                                driverSettings.cheaper, { enabled ->
                                     if (enabled) requestAlerts()
                                     vm.updateDriver { it.copy(cheaper = enabled) }
                                 })
-                            SwitchRow("Przypomnienie o dodaniu ceny", "Raz dziennie po 17.00", garage.daily, { enabled ->
+                            SwitchRow("Przypomnienie o dodaniu ceny", "Raz dziennie po 17.00", driverSettings.daily, { enabled ->
                                 if (enabled) requestAlerts()
                                 vm.updateDriver { it.copy(daily = enabled) }
                             })
-                            if (garage.cheaper || garage.daily) NotificationStatus()
+                            if (driverSettings.cheaper || driverSettings.daily) NotificationStatus()
                         }
                     },
                     onSignOut = if (!session.guest) ::signOut else null,

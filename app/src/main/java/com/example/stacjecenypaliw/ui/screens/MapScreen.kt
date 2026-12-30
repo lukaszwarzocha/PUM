@@ -19,14 +19,13 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.stacjecenypaliw.StationsViewModel
 import com.example.stacjecenypaliw.data.*
@@ -46,9 +45,43 @@ internal fun rememberLocate(vm: StationsViewModel): () -> Unit {
 }
 
 @Composable
+private fun rememberOpenBest(vm: StationsViewModel, radiusKm: Int): () -> Unit {
+    val keyboard = LocalFocusManager.current
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        grants -> if (grants.values.any { it }) vm.openBest(radiusKm) else vm.bestDenied()
+    }
+    return {
+        vm.clearMessage()
+        keyboard.clearFocus()
+        permission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+    }
+}
+
+// Trasa zaczyna się od bieżącej pozycji, więc najpierw prosimy o zgodę na lokalizację.
+@Composable
+private fun rememberRoute(vm: StationsViewModel): (Station) -> Unit {
+    val keyboard = LocalFocusManager.current
+    var target by rememberSaveable { mutableStateOf<String?>(null) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val station = vm.catalog.value.stations.find { it.id == target }
+        target = null
+        if (grants.values.none { it }) vm.routeDenied()
+        else if (station != null) vm.startRoute(station)
+    }
+    return { station ->
+        vm.clearMessage()
+        keyboard.clearFocus()
+        target = station.id
+        permission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+    }
+}
+
+@Composable
 fun MapScreen(
     vm: StationsViewModel,
     fuels: List<Fuel>,
+    radiusKm: Int,
+    onRadius: (Int) -> Unit,
     onSettings: () -> Unit,
     onPrice: ((String) -> Unit)?,
     onDetails: (String) -> Unit
@@ -64,6 +97,20 @@ fun MapScreen(
     val keyboard = LocalFocusManager.current
     val snacks = remember { SnackbarHostState() }
     val locate = rememberLocate(vm)
+    val openBest = rememberOpenBest(vm, radiusKm)
+    val bestSearch by vm.bestSearch.collectAsStateWithLifecycle()
+    val bestStations by vm.bestStations.collectAsStateWithLifecycle()
+    val startRoute = rememberRoute(vm)
+    val route by vm.route.collectAsStateWithLifecycle()
+    val routing by vm.routing.collectAsStateWithLifecycle()
+    val fitRoute by vm.fitRoute.collectAsStateWithLifecycle()
+    val routeRequest by vm.routeRequest.collectAsStateWithLifecycle()
+    LaunchedEffect(routeRequest) {
+        routeRequest?.let {
+            vm.clearRouteRequest()
+            startRoute(it)
+        }
+    }
     fun showMap(station: Station?) {
         keyboard.clearFocus()
         vm.select(station)
@@ -78,11 +125,12 @@ fun MapScreen(
             vm.clearMessage()
         }
     }
-    BackHandler(enabled = list || filters.query.isNotEmpty() || selected != null) {
+    BackHandler(enabled = list || filters.query.isNotEmpty() || selected != null || route != null) {
         keyboard.clearFocus()
         when {
             list -> vm.showList(false)
             filters.query.isNotEmpty() -> vm.setQuery("")
+            route != null -> vm.clearRoute()
             else -> vm.select(null)
         }
     }
@@ -91,7 +139,10 @@ fun MapScreen(
     val selectedRow = remember(rows, selected) { rows.find { it.station.id == selected } }
     val loading = data.source == Source.LOADING || results.filters != filters
     val listState = rememberLazyListState()
-    LaunchedEffect(results.filters) { listState.scrollToItem(0) }
+    LaunchedEffect(results.filters) {
+        if (vm.listedFilters != null && vm.listedFilters != results.filters) listState.scrollToItem(0)
+        vm.listedFilters = results.filters
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
         val compact = maxHeight < 475.dp
@@ -99,8 +150,9 @@ fun MapScreen(
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     StationMap(
-                        rows, results.filters, selected, vm.camera, focus, vm::clearFocus,
-                        { vm.camera = it }, vm::select, Modifier.fillMaxSize()
+                        rows, results.filters, selected ?: route?.station?.id, vm.camera, focus, vm::clearFocus,
+                        route, fitRoute, vm::routeFitted,
+                        { vm.camera = it }, vm::tap, Modifier.fillMaxSize()
                     )
                     if (rows.isEmpty() && !loading) {
                         Surface(
@@ -109,9 +161,13 @@ fun MapScreen(
                         ) { Text("Brak pasujących stacji", Modifier.padding(12.dp)) }
                     }
                 }
-                if (selectedRow != null) {
+                val active = route
+                if (active != null) {
+                    RouteCard(active, compact, vm::clearRoute)
+                } else if (selectedRow != null) {
                     StationCard(
                         selectedRow, results.filters.fuel, fuels, compact,
+                        routing = routing, onRoute = { startRoute(selectedRow.station) },
                         onClose = { vm.select(null) },
                         onPrice = onPrice,
                         onDetails = { onDetails(selectedRow.station.id) }
@@ -127,6 +183,7 @@ fun MapScreen(
                     vm.setQuery(it)
                     vm.showList(true)
                 },
+                onClear = { vm.setQuery("") },
                 onSearch = {
                     if (rows.isNotEmpty() && !loading) showMap(rows.first().station)
                     else keyboard.clearFocus()
@@ -159,8 +216,16 @@ fun MapScreen(
                     else Icon(Icons.Default.Place, "Moja lokalizacja")
                 }
             }
-            SourceLabel(data.source, vm::retry)
-            if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { SourceLabel(data.source, vm::retry) }
+                if (!list) {
+                    FilledTonalButton(onClick = openBest, enabled = !locating) {
+                        Icon(Icons.Default.Star, null, Modifier.size(18.dp))
+                        Text("Najtańsze w okolicy", Modifier.padding(start = 6.dp), maxLines = 1)
+                    }
+                }
+            }
+            if (loading || routing) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (list) {
                 Row(
                     Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -196,12 +261,22 @@ fun MapScreen(
             }
         }
         SnackbarHost(snacks, Modifier.align(Alignment.BottomCenter))
+        bestSearch?.let { search ->
+            BestSheet(
+                search, bestStations,
+                onRadius = {
+                    vm.setBestRadius(it)
+                    onRadius(it)
+                },
+                onPick = vm::showBest, onClose = vm::closeBest
+            )
+        }
     }
 }
 
 @Composable
 private fun SearchBar(
-    query: String, list: Boolean, onChange: (String) -> Unit, onSearch: () -> Unit, onToggle: () -> Unit
+    query: String, list: Boolean, onChange: (String) -> Unit, onClear: () -> Unit, onSearch: () -> Unit, onToggle: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxWidth(), shape = CircleShape, shadowElevation = 4.dp) {
@@ -223,7 +298,7 @@ private fun SearchBar(
                     }
                 }
             )
-            if (query.isNotEmpty()) IconButton(onClick = { onChange("") }) {
+            if (query.isNotEmpty()) IconButton(onClick = onClear) {
                 Icon(Icons.Default.Close, "Wyczyść")
             }
             IconButton(onClick = onToggle) {

@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "StacjeCenyPaliw"
+rootProject.name = "Tankoo"
 include(":app")

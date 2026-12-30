@@ -39,17 +39,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val drivers = DriverStore(application)
     private val driverId = session.filterNotNull().map { it.driverId }.distinctUntilChanged()
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    val garage = driverId.flatMapLatest { id ->
+    val driverSettings = driverId.flatMapLatest { id ->
         if (id == null) flowOf(null) else drivers.observe(id).map { id to it }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun checkAlerts() { viewModelScope.launch { drivers.check() } }
 
-    fun demo() {
-        if (BuildConfig.DEBUG && !accountsEnabled) _session.value = Session(demo = true, username = "Kierowca")
-    }
-
-    fun updateDriver(change: (Garage) -> Garage) {
+    fun updateDriver(change: (DriverSettings) -> DriverSettings) {
         val id = session.value?.driverId ?: return
         viewModelScope.launch {
             drivers.change(id, change)
@@ -79,6 +75,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun setThemeMode(mode: ThemeMode) { viewModelScope.launch { repo.setThemeMode(mode) } }
     fun setDynamicColor(value: Boolean) { viewModelScope.launch { repo.setDynamicColor(value) } }
     fun setShowAllFuels(value: Boolean) { viewModelScope.launch { repo.setShowAllFuels(value) } }
+    fun setRadius(km: Int) { viewModelScope.launch { repo.setRadius(km) } }
     fun toggleFuel(fuel: Fuel) { viewModelScope.launch { repo.toggleFuel(fuel) } }
 
     fun clearMessage() {

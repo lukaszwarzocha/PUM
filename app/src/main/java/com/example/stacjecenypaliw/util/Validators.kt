@@ -1,13 +1,13 @@
 package com.example.stacjecenypaliw.util
 
-/** Walidacja pol formularzy logowania i rejestracji (testowana jednostkowo). */
+/** Walidacja pól formularzy logowania i rejestracji (testowana jednostkowo). */
 object Validators {
 
     private val EMAIL_REGEX = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 
     fun isValidEmail(email: String): Boolean = EMAIL_REGEX.matches(email.trim())
 
-    /** Zwraca komunikat bledu albo null, gdy nazwa jest poprawna. */
+    /** Zwraca komunikat błędu albo null, gdy nazwa jest poprawna. */
     fun usernameError(username: String): String? {
         val t = username.trim()
         return when {
@@ -19,7 +19,7 @@ object Validators {
         }
     }
 
-    /** Zwraca komunikat bledu albo null, gdy haslo jest poprawne. */
+    /** Zwraca komunikat błędu albo null, gdy hasło jest poprawne. */
     fun passwordError(password: String): String? = when {
         password.length < 8 -> "Hasło musi mieć co najmniej 8 znaków"
         !password.any { it.isDigit() } -> "Hasło musi zawierać cyfrę"

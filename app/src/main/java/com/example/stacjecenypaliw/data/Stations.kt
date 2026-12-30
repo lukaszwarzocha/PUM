@@ -45,6 +45,11 @@ data class Station(
     fun price(fuel: Fuel): Int? = report?.grosze?.get(fuel)
 }
 
+/** Paliwo, przy którym stacja jest widoczna na mapie. Null, gdy nie ma żadnego z wybranych. */
+fun Station.fuelToShow(current: Fuel, chosen: List<Fuel>): Fuel? =
+    if (current !in unavailable) current
+    else chosen.find { price(it) != null } ?: chosen.find { it !in unavailable }
+
 fun String.normalized(): String = lowercase(Locale.ROOT).map { char ->
     val index = "ąćęłńóśźż".indexOf(char)
     when {
@@ -94,8 +99,12 @@ fun parseStation(line: String): Station? {
 }
 
 
+// Skróty z adresów. W katalogu ulice są zwykle zapisane bez nich.
+private val streetWords = setOf("ul", "ulica", "al", "aleja", "aleje", "os", "osiedle", "pl", "plac")
+
 fun matchingStations(stations: List<Station>, query: String, origin: Coordinates?): Sequence<StationResult> {
-    val words = query.normalized().split(' ').filter(String::isNotEmpty)
+    val typed = query.normalized().split(' ').filter(String::isNotEmpty)
+    val words = typed.filter { it !in streetWords }.ifEmpty { typed }
     return stations.asSequence().filter { station -> words.all { it in station.searchKey } }
         .map { StationResult(it, origin?.distanceKm(it.point)) }
 }

@@ -1,6 +1,7 @@
 package com.example.stacjecenypaliw.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -38,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.example.stacjecenypaliw.R
 import androidx.compose.ui.text.font.FontWeight
@@ -57,7 +58,6 @@ fun LoginScreen(
     onLogin: (String, String) -> Unit,
     onReset: (String) -> Unit,
     onGuest: () -> Unit,
-    onDemo: () -> Unit,
     onRegister: () -> Unit
 ) {
     var email by rememberSaveable { mutableStateOf("") }
@@ -102,10 +102,11 @@ fun LoginScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(32.dp),
             color = MaterialTheme.colorScheme.primaryContainer
         ) {
-            Icon(Icons.Default.Place, null, Modifier.padding(18.dp).size(36.dp))
+            // Rysunek dochodzi do krawędzi kafla, więc nie ma marginesu.
+            Image(painterResource(R.drawable.login_car), null, Modifier.size(112.dp))
         }
         Spacer(Modifier.height(12.dp))
         Text(
@@ -128,7 +129,7 @@ fun LoginScreen(
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Tryb lokalny", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Mapa pokazuje stacje z OpenStreetMap. Ceny i oceny są przykładowe. Konta wymagają połączenia z bazą aplikacji.",
+                        "Mapa pokazuje stacje z OpenStreetMap. Ceny są przykładowe. Konta wymagają połączenia z bazą aplikacji.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -136,13 +137,6 @@ fun LoginScreen(
             Spacer(Modifier.height(24.dp))
             Button(onClick = onGuest, modifier = Modifier.fillMaxWidth().height(50.dp)) {
                 Text("Przeglądaj mapę bez konta", maxLines = 1)
-            }
-            if (com.example.stacjecenypaliw.BuildConfig.DEBUG) {
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(onClick = onDemo, modifier = Modifier.fillMaxWidth()) {
-                    Text("Profil testowy kierowcy")
-                }
-                Text("Dane profilu testowego zapisują się tylko na tym urządzeniu.", style = MaterialTheme.typography.bodySmall)
             }
             return@Column
         }
@@ -162,29 +156,9 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            enabled = !state.busy,
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Hasło") },
-            singleLine = true,
-            isError = passwordError != null,
-            supportingText = { passwordError?.let { Text(it) } },
-            visualTransformation = if (showPassword) {
-                VisualTransformation.None
-            } else {
-                PasswordVisualTransformation()
-            },
-            trailingIcon = {
-                TextButton(onClick = { showPassword = !showPassword }) {
-                    Text(if (showPassword) "Ukryj" else "Pokaż")
-                }
-            },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Done
-            ),
-            modifier = Modifier.fillMaxWidth()
+        PasswordField(
+            label = "Hasło", value = password, onValueChange = { password = it }, enabled = !state.busy, error = passwordError,
+            shown = showPassword, onToggle = { showPassword = !showPassword }, imeAction = ImeAction.Done
         )
         TextButton(
             enabled = !state.busy,
@@ -225,6 +199,26 @@ fun LoginScreen(
 }
 
 @Composable
+private fun PasswordField(
+    label: String, value: String, onValueChange: (String) -> Unit, enabled: Boolean, error: String?,
+    shown: Boolean, onToggle: () -> Unit, imeAction: ImeAction, hint: String? = null
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        enabled = enabled,
+        label = { Text(label) },
+        singleLine = true,
+        isError = error != null,
+        supportingText = { (error ?: hint)?.let { Text(it) } },
+        visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
+        trailingIcon = { TextButton(onClick = onToggle) { Text(if (shown) "Ukryj" else "Pokaż") } },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
 private fun AuthMessage(state: AuthState) {
     val message = state.error ?: state.notice ?: return
     Text(
@@ -248,6 +242,13 @@ fun RegisterScreen(
     var accepted by rememberSaveable { mutableStateOf(false) }
     var submitted by rememberSaveable { mutableStateOf(false) }
 
+    // Zamiast osobnej trasy nawigacji, żeby wpisane hasło nie zniknęło po powrocie.
+    var showLegal by rememberSaveable { mutableStateOf(false) }
+    if (showLegal) {
+        LegalScreen { showLegal = false }
+        return
+    }
+
     val usernameError = if (submitted) Validators.usernameError(username) else null
     val emailError =
         if (submitted && !Validators.isValidEmail(email)) "Podaj poprawny adres e-mail" else null
@@ -269,7 +270,7 @@ fun RegisterScreen(
         Text("Załóż konto", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Konto jest potrzebne, żeby dodawać ceny, oceniać stacje i zapisywać statystyki.",
+            "Konto jest potrzebne, żeby dodawać ceny i zdjęcia cenników oraz mieć historię swoich wpisów.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -300,47 +301,13 @@ fun RegisterScreen(
             ),
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedTextField(
-            enabled = !state.busy,
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Hasło") },
-            singleLine = true,
-            isError = passwordError != null,
-            supportingText = {
-                Text(passwordError ?: "Co najmniej 8 znaków, w tym cyfra.")
-            },
-            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-            trailingIcon = {
-                TextButton(onClick = { showPassword = !showPassword }) {
-                    Text(if (showPassword) "Ukryj" else "Pokaż")
-                }
-            },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Next
-            ),
-            modifier = Modifier.fillMaxWidth()
+        PasswordField(
+            label = "Hasło", value = password, onValueChange = { password = it }, enabled = !state.busy, error = passwordError,
+            shown = showPassword, onToggle = { showPassword = !showPassword }, imeAction = ImeAction.Next, hint = "Co najmniej 8 znaków, w tym cyfra."
         )
-        OutlinedTextField(
-            enabled = !state.busy,
-            value = repeat,
-            onValueChange = { repeat = it },
-            label = { Text("Powtórz hasło") },
-            singleLine = true,
-            isError = repeatError != null,
-            supportingText = { repeatError?.let { Text(it) } },
-            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-            trailingIcon = {
-                TextButton(onClick = { showPassword = !showPassword }) {
-                    Text(if (showPassword) "Ukryj" else "Pokaż")
-                }
-            },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Done
-            ),
-            modifier = Modifier.fillMaxWidth()
+        PasswordField(
+            label = "Powtórz hasło", value = repeat, onValueChange = { repeat = it }, enabled = !state.busy, error = repeatError,
+            shown = showPassword, onToggle = { showPassword = !showPassword }, imeAction = ImeAction.Done
         )
 
         Row(
@@ -362,6 +329,7 @@ fun RegisterScreen(
                 }
             )
         }
+        TextButton(onClick = { showLegal = true }) { Text("Przeczytaj regulamin i politykę prywatności") }
         AuthMessage(state)
         Spacer(Modifier.height(16.dp))
         Button(

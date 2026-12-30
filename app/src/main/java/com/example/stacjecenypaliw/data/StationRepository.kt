@@ -10,7 +10,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.*
 
 enum class Source(val label: String?) {
-    LOADING(null), SERVER(null), CACHE("Pamięć podręczna"), DEMO("Przykładowe ceny i oceny"),
+    LOADING(null), SERVER(null), CACHE("Pamięć podręczna"), DEMO("Przykładowe ceny"),
     LOCAL("Brak połączenia z bazą"), EMULATOR("Emulator Firebase"), ERROR("Nie udało się wczytać stacji")
 }
 
@@ -18,6 +18,10 @@ data class Catalog(val stations: List<Station> = emptyList(), val source: Source
 
 class StationRepository(private val context: Context) {
     private val backend = FirebaseBackend.get(context)
+
+    // Ostatnio wczytane ceny. Po powrocie do aplikacji pokazujemy je, dopóki nie przyjdą nowe.
+    @Volatile
+    private var latest: List<Station>? = null
 
     fun observe(): Flow<Catalog> = flow {
         val local = context.assets.open("stations.tsv").bufferedReader().useLines { lines ->
@@ -27,7 +31,7 @@ class StationRepository(private val context: Context) {
             emit(Catalog(demoStations(local), Source.DEMO))
         } else {
             // Lokalny katalog pozostaje dostępny także przy pierwszym uruchomieniu offline.
-            emit(Catalog(local.values.toList(), Source.CACHE))
+            emit(Catalog(latest ?: local.values.toList(), Source.CACHE))
             emitAll(remote(local))
         }
     }.catch { e ->
@@ -64,8 +68,8 @@ class StationRepository(private val context: Context) {
             BuildConfig.FIREBASE_EMULATORS -> Source.EMULATOR
             else -> Source.SERVER
         }
-        Catalog(merged.values.toList(), source)
-    }.catch { emit(Catalog(local.values.toList(), Source.LOCAL)) }
+        Catalog(merged.values.toList().also { latest = it }, source)
+    }.catch { emit(Catalog(latest ?: local.values.toList(), Source.LOCAL)) }
 }
 
 private fun jsonValue(value: Any): Any = when (value) {

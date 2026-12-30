@@ -23,7 +23,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -40,6 +45,11 @@ fun SettingsScreen(
     onSignOut: (() -> Unit)?,
     onBack: () -> Unit
 ) {
+    var showLegal by rememberSaveable { mutableStateOf(false) }
+    if (showLegal) {
+        LegalScreen { showLegal = false }
+        return
+    }
     val dynamicSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     Column(
@@ -109,6 +119,8 @@ fun SettingsScreen(
             modifier = Modifier.padding(top = 4.dp)
         )
         alerts()
+        HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+        TextButton(onClick = { showLegal = true }) { Text("Regulamin i polityka prywatności") }
         if (onSignOut != null) {
             Spacer(Modifier.height(24.dp))
             OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().height(48.dp)) {

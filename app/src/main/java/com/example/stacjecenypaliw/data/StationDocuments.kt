@@ -25,9 +25,9 @@ fun mergeStation(id: String, local: Station?, data: Map<String, Any?>, time: Ins
     val report = if (time != null && prices.isNotEmpty()) {
         PriceReport(prices, data["author"].text(20) ?: "Kierowca", time)
     } else null
-    val missing = (data["unavailable"] as? List<*>)?.let { fields ->
-        Fuel.entries.filter { it.name in fields }.toSet()
-    } ?: local?.unavailable.orEmpty()
+    // Braki z katalogu i ze zgłoszenia łączymy. Oznaczenie znika, gdy ktoś poda cenę paliwa.
+    val reported = data["unavailable"] as? List<*>
+    val missing = local?.unavailable.orEmpty() + Fuel.entries.filter { it.name in reported.orEmpty() }
     return Station(
         id, name, city ?: local?.city.orEmpty(),
         data["street"].text(150) ?: local?.street.orEmpty(), point,

@@ -18,9 +18,9 @@ android {
         applicationId = "com.example.stacjecenypaliw"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "0.5.1"
-        manifestPlaceholders["pumLabel"] = "@string/app_name"
+        versionCode = 9
+        versionName = "0.7.1"
+        manifestPlaceholders["appLabel"] = "@string/app_name"
         buildConfigField("String", "LOCAL_HOST", "\"10.0.2.2\"")
         buildConfigField("boolean", "FIREBASE_EMULATORS", "false")
     }
@@ -28,9 +28,8 @@ android {
     buildTypes {
         debug {
             if (wifi) {
-                val separate = providers.gradleProperty("wifiSeparate").orNull == "true"
-                applicationIdSuffix = if (separate) ".wifi.plus" else ".wifi"
-                manifestPlaceholders["pumLabel"] = if (separate) "Tankoo Wi-Fi ON+" else "Tankoo Wi-Fi"
+                applicationIdSuffix = ".wifi"
+                manifestPlaceholders["appLabel"] = "Tankoo Wi-Fi"
                 buildConfigField("String", "LOCAL_HOST", "\"127.0.0.1\"")
             }
             val useEmulators = wifi || providers.gradleProperty("firebaseEmulators").orNull == "true"

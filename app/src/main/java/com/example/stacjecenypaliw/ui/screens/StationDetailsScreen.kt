@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,6 +67,7 @@ internal fun PriceInfo(station: Station) {
 @Composable
 internal fun StationCard(
     row: StationResult, fuel: Fuel, fuels: List<Fuel>, compact: Boolean,
+    routing: Boolean, onRoute: () -> Unit,
     onClose: () -> Unit, onPrice: ((String) -> Unit)?, onDetails: () -> Unit
 ) {
     val station = row.station
@@ -83,8 +86,45 @@ internal fun StationCard(
                 StationHeading(row, fuel, onClose)
                 OtherPrices(station, fuel, fuels)
                 PriceInfo(station)
-                if (onPrice == null) Directions(station, "Szczegóły stacji", onDetails)
+                if (onPrice == null) OutlinedButton(onClick = onDetails, modifier = Modifier.fillMaxWidth()) { Text("Szczegóły stacji") }
                 else ActionPair("Szczegóły stacji", onDetails, "Zaktualizuj cenę", { onPrice(station.id) })
+                RouteButton(routing, onRoute)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RouteButton(routing: Boolean, onRoute: () -> Unit) {
+    FilledTonalButton(onClick = onRoute, enabled = !routing, modifier = Modifier.fillMaxWidth()) {
+        Text(if (routing) "Wyznaczam trasę…" else "Wyznacz trasę", maxLines = 1)
+    }
+}
+
+// Zastępuje kartę stacji, dopóki trasa jest na mapie.
+@Composable
+internal fun RouteCard(route: Route, compact: Boolean, onEnd: () -> Unit) {
+    val uri = LocalUriHandler.current
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(22.dp), shadowElevation = 5.dp
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(route.path.label(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary)
+                    Text("Do: ${route.station.name}", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (compact) IconButton(onClick = onEnd) { Icon(Icons.Default.Close, "Zakończ trasę") }
+            }
+            if (!compact) {
+                Directions(route.station, "Zakończ trasę", onEnd)
+                Text(
+                    "Trasa: OSRM / FOSSGIS, dane © OpenStreetMap  ·  Zgłoś błąd mapy",
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickable { uri.openUri("https://www.openstreetmap.org/fixthemap") }.padding(vertical = 4.dp)
+                )
             }
         }
     }
@@ -107,7 +147,8 @@ private fun Directions(station: Station, first: String, action: () -> Unit) {
 @Composable
 fun StationDetailsScreen(
     station: Station?, source: Source, fuel: Fuel, origin: Coordinates?,
-    onBack: () -> Unit, community: @Composable (Station) -> Unit, onShowOnMap: (Station) -> Unit
+    onBack: () -> Unit, community: @Composable (Station) -> Unit, onShowOnMap: (Station) -> Unit,
+    onRoute: (Station) -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -167,7 +208,8 @@ fun StationDetailsScreen(
             community(station)
             Spacer(Modifier.height(8.dp))
         }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            RouteButton(false) { onRoute(station) }
             Directions(station, "Pokaż na mapie") { onShowOnMap(station) }
         }
     }

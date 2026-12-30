@@ -5,9 +5,9 @@ const val MIN_PRICE = 100
 const val MAX_PRICE = 2000
 fun isPlausiblePrice(grosze: Int) = grosze in MIN_PRICE..MAX_PRICE
 
-fun parseGrosze(input: String, amount: Boolean = false): Int? {
+/** Zamienia tekst, np. „6,38”, na grosze. Zwraca null, gdy to nie jest poprawna kwota. */
+fun parseGrosze(input: String): Int? {
     val normalized = input.trim().replace(',', '.')
-    val digits = if (amount) 5 else 2
-    if (!Regex("[0-9]{1,$digits}([.][0-9]{1,2})?").matches(normalized)) return null
-    return normalized.toBigDecimal().movePointRight(2).intValueExact().takeIf { it in 1..(if (amount) 9999999 else 9999) }
+    if (!Regex("[0-9]{1,2}([.][0-9]{1,2})?").matches(normalized)) return null
+    return normalized.toBigDecimal().movePointRight(2).intValueExact().takeIf { it > 0 }
 }

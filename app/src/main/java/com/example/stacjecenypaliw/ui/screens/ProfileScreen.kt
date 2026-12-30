@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,7 +75,7 @@ fun ProfileScreen(
             Column(modifier = Modifier.padding(start = 16.dp)) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (isGuest) "Przeglądasz bez konta" else if (session.demo) "Profil testowy • dane lokalne" else session.email,
+                    if (isGuest) "Przeglądasz bez konta" else session.email,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

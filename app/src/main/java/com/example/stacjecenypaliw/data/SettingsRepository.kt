@@ -16,6 +16,7 @@ class SettingsRepository(context: Context) {
     private val dynamic = booleanPreferencesKey("dynamic_color")
     private val fuels = stringSetPreferencesKey("fuels")
     private val showAll = booleanPreferencesKey("show_all_fuels")
+    private val radius = intPreferencesKey("search_radius_km")
     private val guest = booleanPreferencesKey("guest")
     private val defaults = AppSettings()
 
@@ -31,7 +32,8 @@ class SettingsRepository(context: Context) {
             themeMode = ThemeMode.entries.find { it.name == p[theme] } ?: defaults.themeMode,
             dynamicColor = p[dynamic] ?: defaults.dynamicColor,
             fuels = selected(p),
-            showAllFuels = p[showAll] ?: false
+            showAllFuels = p[showAll] ?: false,
+            radiusKm = p[radius]?.takeIf { it in SEARCH_RADII } ?: defaults.radiusKm
         )
     }
 
@@ -51,6 +53,7 @@ class SettingsRepository(context: Context) {
     suspend fun setGuest(value: Boolean) { store.edit { it[guest] = value } }
     suspend fun setThemeMode(mode: ThemeMode) { store.edit { it[theme] = mode.name } }
     suspend fun setDynamicColor(value: Boolean) { store.edit { it[dynamic] = value } }
+    suspend fun setRadius(km: Int) { store.edit { it[radius] = km } }
     suspend fun setShowAllFuels(value: Boolean) { store.edit { it[showAll] = value } }
 
     suspend fun toggleFuel(fuel: Fuel) {
