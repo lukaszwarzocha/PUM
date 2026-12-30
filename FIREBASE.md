@@ -13,7 +13,7 @@ Rejestrację obsługuje Firebase Authentication. Wpisy społecznościowe zapisuj
 | Functions | 5001 | Obsługa zgłoszeń przez funkcję `community`. |
 | Emulator UI | 4000 | [Panel testowy na komputerze](http://127.0.0.1:4000/). |
 
-Wariant debug z opcją `-PfirebaseWifi=true` ma końcówkę identyfikatora `.wifi` i korzysta z adresu `127.0.0.1` przez ADB. Dodatkowy parametr `-PwifiSeparate=true` zmienia końcówkę na `.wifi.plus`, co pozwala zainstalować osobno wydanie **Tankoo Wi-Fi ON+**. Opcja `-PfirebaseEmulators=true` służy do testów na wirtualnym telefonie z adresem komputera `10.0.2.2`. Lokalna aplikacja wysyła żądanie zgodne z protokołem callable do `demo-pum/us-central1/community` z tokenem użytkownika. W chmurze korzysta z SDK Functions.
+Wariant debug z opcją `-PfirebaseWifi=true` ma końcówkę identyfikatora `.wifi` i korzysta z adresu `127.0.0.1` przez ADB. Opcja `-PfirebaseEmulators=true` służy do testów na wirtualnym telefonie z adresem komputera `10.0.2.2`. Lokalna aplikacja wysyła żądanie zgodne z protokołem callable do `demo-pum/us-central1/community` z tokenem użytkownika. W chmurze korzysta z SDK Functions.
 
 ## Własny projekt Firebase
 
@@ -32,7 +32,7 @@ Użyj Node.js 22. Backend używa funkcji callable community w us-central1. Wdro�
     npx.cmd firebase-tools@14.22.0 deploy --only "firestore:rules,functions:community" --project TWOJE_ID
     .\gradlew.bat clean testDebugUnitTest assembleDebug lintDebug
 
-Wynik znajdziesz w app/build/outputs/apk/debug/app-debug.apk. Po zmianie z emulatorów na chmurę usuń właściwość firebaseEmulators. Nie wysyłaj kluczy kont serwisowych do aplikacji ani do Git.
+Wynik znajdziesz w app/build/outputs/apk/debug/app-debug.apk. Po zmianie z emulatorów na chmurę nie podawaj właściwości `firebaseEmulators` ani `firebaseWifi`. Nie wysyłaj kluczy kont serwisowych do aplikacji ani do Git.
 
 ### Format dokumentów
 
@@ -45,9 +45,11 @@ Przykład struktury do sprawdzenia na danych testowych przedstawia tabela.
 | prices | map | Pola liczbowe w **groszach za litr**, np. PB95 = 638, ON = 652, LPG = 309. Opcjonalne pola to `PB98` i `ON_PLUS` (Diesel ON+). |
 | updatedAt | timestamp | Czas zgłoszenia. Przy braku poprawnej daty aplikacja pomija ceny. |
 | author | string | Publiczny pseudonim, np. Marek_K. |
-| unavailable | array | Opcjonalna lista paliw, których nie ma, np. LPG. |
+| unavailable | array | Lista paliw oznaczonych jako „Brak na tej stacji”: `PB95`, `ON` lub `LPG`. Aplikacja łączy ją z brakami z katalogu. |
 
-Ceny są niezależne. Przykładowo 6,21 zł/l za zwykły olej napędowy i 6,89 zł/l za ON+ to `"ON": 621` i `"ON_PLUS": 689`. Funkcja `community` zastępuje cały cennik. Wyczyszczenie pola opcjonalnego przy edycji usuwa jego cenę. Starsze wpisy bez `ON_PLUS` działają bez migracji.
+Ceny są niezależne. Przykładowo 6,21 zł/l za zwykły olej napędowy i 6,89 zł/l za ON+ to `"ON": 621` i `"ON_PLUS": 689`. Funkcja `community` zastępuje cały cennik. Wyczyszczenie pola opcjonalnego przy edycji usuwa jego cenę. Dokumenty bez `ON_PLUS` też są poprawne.
+
+Gdy ktoś dodał już nowszy wpis, edycja starszego bez zmiany cen nie rusza cennika stacji. Zmienione ceny trafiają na stację jako najnowsze.
 
 Dla stacji spoza katalogu dodaj pola `name` (string), `lat`, `lon` (number) oraz opcjonalne
 `city` i `street` (string). Nie umieszczaj adresów e-mail ani prywatnych danych w publicznych
