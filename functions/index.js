@@ -25,19 +25,33 @@ function photoBytes(data) {
     bytes.at(-2)===255 && bytes.at(-1)===217,"Niepoprawny plik JPEG.");
   return bytes;
 }
-function prices(input,noGas) {
-  check(input && price(input.PB95) && price(input.ON),"Podaj ceny benzyny 95 i diesla od 1,00 do 20,00 zł.");
-  const out={PB95:input.PB95,ON:input.ON};
-  if(!noGas) {
-    check(price(input.LPG),"Podaj cenę LPG od 1,00 do 20,00 zł albo zaznacz brak LPG.");
-    out.LPG=input.LPG;
+const required=[["PB95","benzyny 95"],["ON","diesla"],["LPG","LPG"]];
+// Paliwa oznaczone w formularzu jako „Brak na tej stacji”.
+function missingFuels(input) {
+  const list=input==null?[]:input;
+  check(Array.isArray(list) && list.every(key=>required.some(([fuel])=>fuel===key)),"Niepoprawna lista brakujących paliw.");
+  return required.map(([fuel])=>fuel).filter(fuel=>list.includes(fuel));
+}
+function prices(input,missing) {
+  check(input && typeof input==="object","Podaj ceny paliw.");
+  const out={};
+  for(const [key,label] of required) {
+    if(missing.includes(key)) continue;
+    check(price(input[key]),"Podaj cenę "+label+" od 1,00 do 20,00 zł albo zaznacz brak tego paliwa.");
+    out[key]=input[key];
   }
   for(const [key,label] of [["PB98","benzyny 98"],["ON_PLUS","diesla ON+"]]) {
     if(input[key]==null) continue;
     check(price(input[key]),"Sprawdź cenę "+label+" (od 1,00 do 20,00 zł).");
     out[key]=input[key];
   }
+  check(Object.keys(out).length>0,"Podaj cenę co najmniej jednego paliwa.");
   return out;
+}
+function sameReport(old,values,missing) {
+  const before=old.prices||{}, keys=Object.keys(values);
+  return keys.length===Object.keys(before).length && keys.every(key=>before[key]===values[key]) &&
+    missing.join()===(old.unavailable||[]).join();
 }
 exports.community=onCall({region:"us-central1"},async request=>{
   if(!request.auth) throw new HttpsError("unauthenticated","Zaloguj się.");
@@ -60,23 +74,31 @@ exports.community=onCall({region:"us-central1"},async request=>{
       const old=(await tx.get(record)).data();
       check((old?.revision||"")===(d.revision||""),"Wpis już się zmienił. Otwórz go ponownie.");
       const photo=photoBytes(d.photo);
-      const values=prices(d.prices,d.noLpg===true);
+      const missing=missingFuels(d.unavailable);
+      const values=prices(d.prices,missing);
       const ownPhoto=record.collection("files").doc("board");
       const publicPhoto=station.collection("photos").doc("board");
       const shown=(await tx.get(publicPhoto)).data();
+      const oldPhoto=old?.hasPhoto?(await tx.get(ownPhoto)).data()?.photo:null;
+      const samePhoto=!!photo && !!oldPhoto && photo.equals(Buffer.from(oldPhoto));
+      const ownShown=!!old?.hasPhoto && shown?.revision===old.revision;
+      // Ktoś dodał już nowszy wpis, a ta edycja nie zmienia cen: cennik stacji zostaje bez zmian.
+      const keepStation=!!old && !!s.revision && s.revision!==old.revision && sameReport(old,values,missing);
       const report={prices:values,updatedAt:timestamp(),author,
-          unavailable:d.noLpg===true?["LPG"]:[],revision:key};
+          unavailable:missing,revision:key};
       tx.set(record,{...report,id,day:today,kind:"price",hasPhoto:!!photo});
       if(photo){
         tx.set(ownPhoto,{photo});
-        tx.set(publicPhoto,{photo,revision:key,author,updatedAt:timestamp()});
+        // Niezmienione zdjęcie nie zastępuje nowszego zdjęcia innej osoby.
+        if(ownShown && samePhoto) tx.set(publicPhoto,{...shown,revision:key});
+        else if(!samePhoto) tx.set(publicPhoto,{photo,revision:key,author,updatedAt:timestamp()});
       }else{
         tx.delete(ownPhoto);
         // Usuń zdjęcie publiczne tylko wtedy, gdy dodał je ten sam wpis.
-        if(old?.hasPhoto && shown?.revision===old.revision) tx.delete(publicPhoto);
+        if(ownShown) tx.delete(publicPhoto);
       }
       // Zastąp cały cennik, aby usunąć ceny pominięte w nowym wpisie.
-      tx.set(station,report,{mergeFields:Object.keys(report)});
+      if(!keepStation) tx.set(station,report,{mergeFields:Object.keys(report)});
     }else throw new HttpsError("invalid-argument","Nieznana operacja.");
   });
   return {ok:true};
